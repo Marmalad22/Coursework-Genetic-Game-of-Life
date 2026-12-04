@@ -60,7 +60,11 @@ public class SimulationScreen extends ScreenAdapter {
     private void buildUi() {
         VisTable root = new VisTable();
         root.setFillParent(true);
-        root.top().left().pad(10);
+        root.top().left();
+
+        VisTable sidePanel = new VisTable();
+        sidePanel.setBackground("window-bg");
+        sidePanel.top();
 
         VisTextButton startButton = new VisTextButton("Start");
         startButton.addListener(new ChangeListener() {
@@ -70,10 +74,11 @@ public class SimulationScreen extends ScreenAdapter {
                 startButton.setText(paused ? "Start" : "Pause");
             }
         });
-        root.add(startButton).padRight(8);
 
+        sidePanel.add(startButton).fillX().pad(8).row();
+        root.add(sidePanel).growY();
+        root.add().expand().fill();
         uiStage.addActor(root);
-
     }
 
     private void update(float delta) {

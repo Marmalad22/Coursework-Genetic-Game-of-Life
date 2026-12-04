@@ -41,7 +41,7 @@ public class GridView {
         shapeRenderer.setColor(Color.BLUE);
         for (int y = 0; y < gridModel.getHeight(); y++) {
             for (int x = 0; x < gridModel.getWidth(); x++) {
-                if (gridModel.isCurrentAlive(x, y)) {
+                if (gridModel.isCellAliveAt(x, y)) {
                     shapeRenderer.rect(
                         x * gridModel.getCellSize() + 1,
                         y * gridModel.getCellSize() + 1,

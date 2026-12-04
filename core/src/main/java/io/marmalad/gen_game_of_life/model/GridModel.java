@@ -15,10 +15,10 @@ public class GridModel {
         this.step = 0;
         currentGrid = new CellModel[width * height];
         nextGrid = new CellModel[width * height];
-        for (int i = 0; i < height; i++) {
-            for (int j = 0; j < width; j++) {
-                currentGrid[i * width + j] = new CellModel(MathUtils.randomBoolean(0.2F));
-                nextGrid[i * width + j] = new CellModel(false);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                setCurrentGridElementAt(new CellModel(MathUtils.randomBoolean(0.2F)), x, y);
+                setNextGridElementAt(new CellModel(false), x, y);
             }
         }
     }
@@ -35,24 +35,35 @@ public class GridModel {
         return height;
     }
 
-    public CellModel getCurrentAt(int x, int y) {
+
+    private CellModel getCurrentGridElementAt(int x, int y) {
         return currentGrid[y * width + x];
     }
 
-    public void setCurrentAt(CellModel cellModel, int x, int y) {
-        getCurrentAt(x, y).copyFrom(cellModel);
+    private void setCurrentGridElementAt(CellModel cellModel, int x, int y) {
+        currentGrid[y * width + x] = cellModel;
     }
 
-    public CellModel getNextAt(int x, int y) {
+    private void copyToCurrentGridElementAt(CellModel cellModel, int x, int y) {
+        getCurrentGridElementAt(x, y).copyFrom(cellModel);
+    }
+
+
+    private CellModel getNextGridElementAt(int x, int y) {
         return nextGrid[y * width + x];
     }
 
-    private void setNextAt(CellModel cellModel, int x, int y) {
-        getNextAt(x, y).copyFrom(cellModel);
+    private void setNextGridElementAt(CellModel cellModel, int x, int y) {
+        nextGrid[y * width + x] = cellModel;
     }
 
-    public boolean isCurrentAlive(int x, int y) {
-        return getCurrentAt(x, y).isAlive();
+    private void copyToNextGridElementAt(CellModel cellModel, int x, int y) {
+        getNextGridElementAt(x, y).copyFrom(cellModel);
+    }
+
+
+    public boolean isCellAliveAt(int x, int y) {
+        return getCurrentGridElementAt(x, y).isAlive();
     }
 
     private CellModel[] getNeighboursAt(int x, int y) {
@@ -65,7 +76,7 @@ public class GridModel {
                 }
                 int nx = (j + width) % width;
                 int ny = (i + height) % height;
-                neighbours[i1] = getCurrentAt(nx, ny);
+                neighbours[i1] = getCurrentGridElementAt(nx, ny);
                 i1++;
             }
         }
@@ -85,17 +96,17 @@ public class GridModel {
     }
 
     public void conwayUpdate() {
-        for (int i = 0; i < height; i++) {
-            for (int j = 0; j < width; j++) {
-                int aliveNeighboursCount = getAliveNeighboursCountAt(j, i);
-                CellModel currentCell = getCurrentAt(j, i);
-                setNextAt(currentCell, j, i);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int aliveNeighboursCount = getAliveNeighboursCountAt(x, y);
+                CellModel currentCell = getCurrentGridElementAt(x, y);
+                copyToNextGridElementAt(currentCell, x, y);
                 if (!currentCell.isAlive() && currentCell.bornGenome[aliveNeighboursCount]) {
-                    nextGrid[i * width + j].setAlive(true);
+                    getNextGridElementAt(x, y).setAlive(true);
                 }
 
                 if (currentCell.isAlive() && !currentCell.survivalGenome[aliveNeighboursCount]) {
-                    nextGrid[i * width + j].setAlive(false);
+                    getNextGridElementAt(x, y).setAlive(false);
                 }
             }
         }
