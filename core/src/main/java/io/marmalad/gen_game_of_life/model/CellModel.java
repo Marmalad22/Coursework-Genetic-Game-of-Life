@@ -20,7 +20,7 @@ public class CellModel {
     }
 
     public CellModel(boolean isAlive) {
-        this(isAlive, true, defaultSurvivalGenome, defaultBornGenome);
+        this(isAlive, true, defaultSurvivalGenome.clone(), defaultBornGenome.clone());
     }
 
     public boolean isAlive() {

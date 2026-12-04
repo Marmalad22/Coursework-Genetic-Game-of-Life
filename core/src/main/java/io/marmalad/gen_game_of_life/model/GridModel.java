@@ -4,15 +4,14 @@ import com.badlogic.gdx.math.MathUtils;
 
 public class GridModel {
     final int CELL_SIZE;
+    final CellModel[] cellNeighbours = new CellModel[8];
     int width, height;
-    float step;
     CellModel[] currentGrid, nextGrid;
 
     public GridModel(int cellSize, int width, int height) {
         this.CELL_SIZE = cellSize;
         this.width = width;
         this.height = height;
-        this.step = 0;
         currentGrid = new CellModel[width * height];
         nextGrid = new CellModel[width * height];
         for (int y = 0; y < height; y++) {
@@ -67,7 +66,6 @@ public class GridModel {
     }
 
     private CellModel[] getNeighboursAt(int x, int y) {
-        CellModel[] neighbours = new CellModel[8];
         int i1 = 0;
         for (int i = y - 1; i < y + 2; i++) {
             for (int j = x - 1; j < x + 2; j++) {
@@ -76,11 +74,11 @@ public class GridModel {
                 }
                 int nx = (j + width) % width;
                 int ny = (i + height) % height;
-                neighbours[i1] = getCurrentGridElementAt(nx, ny);
+                cellNeighbours[i1] = getCurrentGridElementAt(nx, ny);
                 i1++;
             }
         }
-        return neighbours;
+        return cellNeighbours;
     }
 
     public int getAliveNeighboursCountAt(int x, int y) {
