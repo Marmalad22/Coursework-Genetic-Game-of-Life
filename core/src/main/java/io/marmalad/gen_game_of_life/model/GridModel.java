@@ -43,10 +43,6 @@ public class GridModel {
         currentGrid[y * width + x] = cellModel;
     }
 
-    private void copyToCurrentGridElementAt(CellModel cellModel, int x, int y) {
-        getCurrentGridElementAt(x, y).copyFrom(cellModel);
-    }
-
 
     private CellModel getNextGridElementAt(int x, int y) {
         return nextGrid[y * width + x];
