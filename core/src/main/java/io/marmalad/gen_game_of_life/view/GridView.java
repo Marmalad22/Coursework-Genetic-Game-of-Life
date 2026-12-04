@@ -43,10 +43,10 @@ public class GridView {
             for (int x = 0; x < gridModel.getWidth(); x++) {
                 if (gridModel.isCurrentAlive(x, y)) {
                     shapeRenderer.rect(
-                        x * gridModel.getCellSize(),
-                        y * gridModel.getCellSize(),
-                        gridModel.getCellSize() - 1,
-                        gridModel.getCellSize() - 1
+                        x * gridModel.getCellSize() + 1,
+                        y * gridModel.getCellSize() + 1,
+                        gridModel.getCellSize() - 2,
+                        gridModel.getCellSize() - 2
                     );
                 }
             }
