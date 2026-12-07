@@ -78,7 +78,7 @@ public class SimulationScreen extends ScreenAdapter {
         sidePanel.setTouchable(Touchable.enabled);
 
         sidePanel.add(startButton).fillX().pad(8).row();
-        root.add(sidePanel).growY();
+        root.add(sidePanel).growY().pad(8);
         root.add().expand().fill();
         uiStage.addActor(root);
     }

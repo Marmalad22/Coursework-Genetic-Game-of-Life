@@ -15,10 +15,12 @@ public class GridView {
     public void render(GridModel gridModel, OrthographicCamera camera) {
         shapeRenderer.setProjectionMatrix(camera.combined);
 
+        VisibleBounds bounds = calculateVisibleBounds(gridModel, camera);
+
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
         shapeRenderer.setColor(Color.FOREST);
-        for (int y = 0; y < gridModel.getHeight(); y++) {
-            for (int x = 0; x < gridModel.getWidth(); x++) {
+        for (int y = bounds.startY(); y < bounds.endY(); y++) {
+            for (int x = bounds.startX(); x < bounds.endX(); x++) {
                 shapeRenderer.rect(
                     x * gridModel.getCellSize(),
                     y * gridModel.getCellSize(),
@@ -39,8 +41,8 @@ public class GridView {
 
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(Color.BLUE);
-        for (int y = 0; y < gridModel.getHeight(); y++) {
-            for (int x = 0; x < gridModel.getWidth(); x++) {
+        for (int y = bounds.startY(); y < bounds.endY(); y++) {
+            for (int x = bounds.startX(); x < bounds.endX(); x++) {
                 if (gridModel.isCellAliveAt(x, y)) {
                     shapeRenderer.rect(
                         x * gridModel.getCellSize() + 1,
@@ -52,5 +54,18 @@ public class GridView {
             }
         }
         shapeRenderer.end();
+    }
+
+    private record VisibleBounds(int startX, int startY, int endX, int endY) {}
+    private VisibleBounds calculateVisibleBounds(GridModel gridModel, OrthographicCamera camera) {
+        float halfWidth = (camera.viewportWidth * camera.zoom) / 2;
+        float halfHeight = (camera.viewportHeight * camera.zoom) / 2;
+
+        int startX = Math.clamp((int) Math.floor((camera.position.x - halfWidth) / gridModel.getCellSize()), 0, gridModel.getWidth());
+        int startY = Math.clamp((int) Math.floor((camera.position.y - halfHeight) / gridModel.getCellSize()), 0, gridModel.getHeight());
+        int endX = Math.clamp((int) Math.ceil((camera.position.x + halfWidth) / gridModel.getCellSize()), 0, gridModel.getWidth());
+        int endY = Math.clamp((int) Math.ceil((camera.position.y + halfHeight) / gridModel.getCellSize()), 0, gridModel.getHeight());
+
+        return new VisibleBounds(startX, startY, endX, endY);
     }
 }
