@@ -15,15 +15,23 @@ import com.badlogic.gdx.math.MathUtils;
 public final class CellCodec {
     public static final int ALIVE_BIT = 1;
     public static final int METABOLISM_BIT = 1 << 1;
+
     public static final int SURVIVAL_GENOME_SHIFT = 2;
     public static final int BORN_GENOME_SHIFT = 10;
     public static final int GENOME_MASK = 0x3FFFE;
+
     public static final int ENERGY_SHIFT = 18;
-    public static final int MAX_ENERGY = 0x3FFF;
+    public static final int MAX_ENERGY = 0x7F;
     public static final int ENERGY_MASK = MAX_ENERGY << ENERGY_SHIFT;
+
+    public static final int FOOD_SHIFT = 25;
+    public static final int MAX_FOOD = 0x7F;
+    public static final int FOOD_MASK = MAX_FOOD << FOOD_SHIFT;
+
     public static final int DEFAULT_GENOME =
         (((1 << 1) | (1 << 2)) << SURVIVAL_GENOME_SHIFT) |
             ((1 << 2) << BORN_GENOME_SHIFT);
+
     private CellCodec() {}
 
     public static int getGenomeMask(int cell) {
@@ -60,7 +68,7 @@ public final class CellCodec {
     }
 
     public static int getFoodIntake(int cell) {
-        return isFastMetabolism(cell) ? 3 : 1;
+        return isFastMetabolism(cell) ? 4 : 2;
     }
 
     public static int getEnergyCost(int cell) {
@@ -86,14 +94,36 @@ public final class CellCodec {
     }
 
 
-    public static int createRandomCell(boolean alive, int initialEnergy) {
+    public static int getFood(int cell) {
+        return (cell >>> FOOD_SHIFT) & MAX_FOOD;
+    }
+
+    public static int setFood(int cell, int food) {
+        int clampedFood = MathUtils.clamp(food, 0, MAX_FOOD);
+        return (cell & ~FOOD_MASK) | (clampedFood << ENERGY_SHIFT);
+    }
+
+
+    public static int createEmptyCell(int food) {
+        return setFood(0, food);
+    }
+
+    public static int createDefaultCell(boolean alive, int initialEnergy, int initialFood) {
+        int cell = DEFAULT_GENOME;
+        cell = setAlive(cell, alive);
+        cell = setEnergy(cell, alive ? initialEnergy : 0);
+        return setFood(cell, initialFood);
+    }
+
+    public static int createRandomCell(boolean alive, int initialEnergy, int initialFood) {
         int metabolism = MathUtils.randomBoolean() ? METABOLISM_BIT : 0;
         int survivalGenomeMask = MathUtils.random(0, 255) << SURVIVAL_GENOME_SHIFT;
         int bornGenomeMask = MathUtils.random(0, 255) << BORN_GENOME_SHIFT;
 
         int cell = metabolism | survivalGenomeMask | bornGenomeMask;
         cell = setAlive(cell, alive);
-        return setEnergy(cell, alive ? initialEnergy : 0);
+        cell = setEnergy(cell, alive ? initialEnergy : 0);
+        return setFood(cell, initialFood);
     }
 
     public static int crossoverAndMutate(int parentA, int parentB, float mutationChance) {
