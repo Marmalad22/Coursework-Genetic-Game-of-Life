@@ -16,39 +16,45 @@ public class GridView {
         shapeRenderer.setProjectionMatrix(camera.combined);
 
         VisibleBounds bounds = calculateVisibleBounds(gridModel, camera);
+        renderGrid(gridModel, bounds);
+        renderAliveCell(gridModel, bounds);
+    }
 
+    private void renderGrid(GridModel gridModel, VisibleBounds bounds) {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
         shapeRenderer.setColor(Color.FOREST);
-        for (int y = bounds.startY(); y < bounds.endY(); y++) {
-            for (int x = bounds.startX(); x < bounds.endX(); x++) {
-                shapeRenderer.rect(
-                    x * gridModel.getCellSize(),
+        for (int y = bounds.startY(); y < bounds.endY() + 1; y++) {
+                shapeRenderer.line(
+                    bounds.startX() * gridModel.getCellSize(),
                     y * gridModel.getCellSize(),
-                    gridModel.getCellSize(),
-                    gridModel.getCellSize()
+                    bounds.endX() * gridModel.getCellSize(),
+                    y * gridModel.getCellSize()
                 );
-            }
         }
 
-        shapeRenderer.setColor(Color.GREEN);
-        shapeRenderer.rect(
-            0,
-            0,
-            gridModel.getCellSize() * gridModel.getWidth(),
-            gridModel.getCellSize() * gridModel.getHeight()
-        );
-        shapeRenderer.end();
+        for (int x = bounds.startX(); x < bounds.endX() + 1; x++) {
+            shapeRenderer.line(
+                x * gridModel.getCellSize(),
+                bounds.startY * gridModel.getCellSize(),
+                x * gridModel.getCellSize(),
+                bounds.endY * gridModel.getCellSize()
+            );
+        }
 
+        shapeRenderer.end();
+    }
+
+    private void renderAliveCell(GridModel gridModel, VisibleBounds bounds) {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(Color.BLUE);
-        for (int y = bounds.startY(); y < bounds.endY(); y++) {
-            for (int x = bounds.startX(); x < bounds.endX(); x++) {
+        for (int x = bounds.startX(); x < bounds.endX(); x++) {
+            for (int y = bounds.startY(); y < bounds.endY(); y++) {
                 if (gridModel.isCellAliveAt(x, y)) {
                     shapeRenderer.rect(
-                        x * gridModel.getCellSize() + 1,
+                        x * gridModel.getCellSize(),
                         y * gridModel.getCellSize() + 1,
-                        gridModel.getCellSize() - 2,
-                        gridModel.getCellSize() - 2
+                        gridModel.getCellSize() - 1,
+                        gridModel.getCellSize() - 1
                     );
                 }
             }
@@ -68,4 +74,6 @@ public class GridView {
 
         return new VisibleBounds(startX, startY, endX, endY);
     }
+
+
 }

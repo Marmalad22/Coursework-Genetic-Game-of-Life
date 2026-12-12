@@ -16,7 +16,7 @@ public class GridModel {
         nextGrid = new CellModel[width * height];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                setCurrentGridElementAt(new CellModel(MathUtils.randomBoolean(0.2F)), x, y);
+                setCurrentGridElementAt(new CellModel(MathUtils.randomBoolean(0.1F), true, MathUtils.random(511) ^ 1, CellModel.DEFAULT_BORN_GENOME_MASK), x, y);
                 setNextGridElementAt(new CellModel(false), x, y);
             }
         }
@@ -53,7 +53,7 @@ public class GridModel {
     }
 
     private void copyToNextGridElementAt(CellModel cellModel, int x, int y) {
-        getNextGridElementAt(x, y).copyFrom(cellModel);
+        setNextGridElementAt(new CellModel(cellModel), x, y);
     }
 
 
@@ -63,17 +63,18 @@ public class GridModel {
 
     private CellModel[] getNeighboursAt(int x, int y) {
         int i1 = 0;
-        for (int i = y - 1; i < y + 2; i++) {
-            for (int j = x - 1; j < x + 2; j++) {
-                if (j == x && i == y) {
+        for (int x1 = x - 1; x1 < x + 2; x1++) {
+            for (int y1 = y - 1; y1 < y + 2; y1++) {
+                if (x1 == x && y1 == y) {
                     continue;
                 }
-                int nx = (j + width) % width;
-                int ny = (i + height) % height;
+                int nx = (x1 + width) % width;
+                int ny = (y1 + height) % height;
                 cellNeighbours[i1] = getCurrentGridElementAt(nx, ny);
                 i1++;
             }
         }
+
         return cellNeighbours;
     }
 
@@ -90,24 +91,24 @@ public class GridModel {
     }
 
     public void conwayUpdate() {
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
+        for (int x = 0; x < height; x++) {
+            for (int y = 0; y < width; y++) {
                 int aliveNeighboursCount = getAliveNeighboursCountAt(x, y);
                 CellModel currentCell = getCurrentGridElementAt(x, y);
                 copyToNextGridElementAt(currentCell, x, y);
-                if (!currentCell.isAlive() && currentCell.bornGenome[aliveNeighboursCount]) {
+                if (!currentCell.isAlive() && currentCell.canBeBorn(aliveNeighboursCount)) {
                     getNextGridElementAt(x, y).setAlive(true);
                 }
 
-                if (currentCell.isAlive() && !currentCell.survivalGenome[aliveNeighboursCount]) {
+                if (currentCell.isAlive() && !currentCell.canSurvive(aliveNeighboursCount)) {
                     getNextGridElementAt(x, y).setAlive(false);
                 }
             }
         }
 
-        CellModel[] temp = currentGrid;
-        currentGrid = nextGrid;
-        nextGrid = temp;
+        CellModel[] tmp = nextGrid;
+        nextGrid = currentGrid;
+        currentGrid = tmp;
     }
 
     public void update() {

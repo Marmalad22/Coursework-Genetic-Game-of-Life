@@ -84,7 +84,7 @@ public class SimulationScreen extends ScreenAdapter {
     }
 
     private void update(float delta) {
-        step += !paused ? stepSpeed * delta : 0;
+        step += stepSpeed * delta;
         if (step >= maxStep) {
             step -= maxStep;
             gridModel.update();
@@ -93,9 +93,11 @@ public class SimulationScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        update(delta);
-        ScreenUtils.clear(Color.DARK_GRAY);
+        if (!paused) {
+            update(delta);
+        }
 
+        ScreenUtils.clear(Color.DARK_GRAY);
         cameraInputController.update(delta);
         camera.update();
         gridView.render(gridModel, camera);
