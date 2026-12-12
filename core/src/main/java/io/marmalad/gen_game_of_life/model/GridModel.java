@@ -1,29 +1,61 @@
 package io.marmalad.gen_game_of_life.model;
 
 import com.badlogic.gdx.math.MathUtils;
+import io.marmalad.gen_game_of_life.model.update_rules.UpdateRule;
+import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGeneralRule;
 
 public class GridModel {
-    final int CELL_SIZE;
-    final CellModel[] cellNeighbours = new CellModel[8];
-    int width, height;
-    CellModel[] currentGrid, nextGrid;
+    private int width, height;
+    private int basicFood = 12, foodRegen = 1, maxFood = 50;
+    private int basicEnergy = 10;
+    private int[] currentGrid, nextGrid;
+    public final int[] cellNeighbours = new int[8];
+    private float mutationChance;
+    private int globalRule = CellCodec.DEFAULT_GENOME;
+    private UpdateRule updateRule;
 
-    public GridModel(int cellSize, int width, int height) {
-        this.CELL_SIZE = cellSize;
+    public GridModel(int width, int height, float mutationChance) {
         this.width = width;
         this.height = height;
-        currentGrid = new CellModel[width * height];
-        nextGrid = new CellModel[width * height];
+        currentGrid = new int[width * height];
+        nextGrid = new int[width * height];
+        this.mutationChance = mutationChance;
+        updateRule = new UpdateWithGeneralRule();
+    }
+
+    public void fillWithEmptyCells() {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                setCurrentGridElementAt(new CellModel(MathUtils.randomBoolean(0.1F), true, MathUtils.random(511) ^ 1, CellModel.DEFAULT_BORN_GENOME_MASK), x, y);
-                setNextGridElementAt(new CellModel(false), x, y);
+                setCurrentGridElementAt(CellCodec.createEmptyCell(maxFood), x, y);
             }
         }
     }
 
-    public int getCellSize() {
-        return CELL_SIZE;
+    public void fillWithRandomAliveness() {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                setCurrentGridElementAt(
+                    CellCodec.createCell(
+                        CellCodec.DEFAULT_GENOME,
+                        MathUtils.randomBoolean(this.mutationChance),
+                        basicEnergy,
+                        basicFood),
+                    x, y);
+            }
+        }
+    }
+
+    public void fillWithRandomGenome() {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                setCurrentGridElementAt(
+                    CellCodec.createRandomCell(
+                        MathUtils.randomBoolean(this.mutationChance),
+                        basicEnergy,
+                        basicFood),
+                    x, y);
+            }
+        }
     }
 
     public int getWidth() {
@@ -34,84 +66,79 @@ public class GridModel {
         return height;
     }
 
+    public int getFoodRegen() {
+        return foodRegen;
+    }
 
-    private CellModel getCurrentGridElementAt(int x, int y) {
+    public int getMaxFood() {
+        return maxFood;
+    }
+
+    public float getMutationChance() {
+        return mutationChance;
+    }
+
+    public int getGlobalRule() {
+        return globalRule;
+    }
+
+    public void setUpdateRule(UpdateRule updateRule) {
+        this.updateRule = updateRule;
+    }
+
+    public int getCurrentGridElementAt(int x, int y) {
         return currentGrid[y * width + x];
     }
 
-    private void setCurrentGridElementAt(CellModel cellModel, int x, int y) {
-        currentGrid[y * width + x] = cellModel;
+    public void setCurrentGridElementAt(int cell, int x, int y) {
+        currentGrid[y * width + x] = cell;
     }
 
 
-    private CellModel getNextGridElementAt(int x, int y) {
+    public int getNextGridElementAt(int x, int y) {
         return nextGrid[y * width + x];
     }
 
-    private void setNextGridElementAt(CellModel cellModel, int x, int y) {
-        nextGrid[y * width + x] = cellModel;
+    public void setNextGridElementAt(int cell, int x, int y) {
+        nextGrid[y * width + x] = cell;
     }
 
-    private void copyToNextGridElementAt(CellModel cellModel, int x, int y) {
-        setNextGridElementAt(new CellModel(cellModel), x, y);
+    public void copyToNextGridElementAt(int cell, int x, int y) {
+        setNextGridElementAt(cell, x, y);
     }
 
 
     public boolean isCellAliveAt(int x, int y) {
-        return getCurrentGridElementAt(x, y).isAlive();
-    }
-
-    private CellModel[] getNeighboursAt(int x, int y) {
-        int i1 = 0;
-        for (int x1 = x - 1; x1 < x + 2; x1++) {
-            for (int y1 = y - 1; y1 < y + 2; y1++) {
-                if (x1 == x && y1 == y) {
-                    continue;
-                }
-                int nx = (x1 + width) % width;
-                int ny = (y1 + height) % height;
-                cellNeighbours[i1] = getCurrentGridElementAt(nx, ny);
-                i1++;
-            }
-        }
-
-        return cellNeighbours;
+        return CellCodec.isAlive(getCurrentGridElementAt(x, y));
     }
 
     public int getAliveNeighboursCountAt(int x, int y) {
-         CellModel[] neighbours = getNeighboursAt(x, y);
-         int count = 0;
-         for (int i = 0; i < 8; i++) {
-             if (neighbours[i].isAlive()) {
-                 count++;
-             }
-         }
+        int count = 0;
+        for (int dy = y - 1; dy < y + 2; dy++) {
+            int ny = (dy + height) % height;
 
-         return count;
-    }
-
-    public void conwayUpdate() {
-        for (int x = 0; x < height; x++) {
-            for (int y = 0; y < width; y++) {
-                int aliveNeighboursCount = getAliveNeighboursCountAt(x, y);
-                CellModel currentCell = getCurrentGridElementAt(x, y);
-                copyToNextGridElementAt(currentCell, x, y);
-                if (!currentCell.isAlive() && currentCell.canBeBorn(aliveNeighboursCount)) {
-                    getNextGridElementAt(x, y).setAlive(true);
+            for (int dx = x - 1; dx < x + 2; dx++) {
+                if (dx == x && dy == y) {
+                    continue;
                 }
+                int nx = (dx + width) % width;
+                int neighbour = getCurrentGridElementAt(nx, ny);
 
-                if (currentCell.isAlive() && !currentCell.canSurvive(aliveNeighboursCount)) {
-                    getNextGridElementAt(x, y).setAlive(false);
+                if (CellCodec.isAlive(neighbour)) {
+                    cellNeighbours[count++] = neighbour;
                 }
             }
         }
 
-        CellModel[] tmp = nextGrid;
-        nextGrid = currentGrid;
-        currentGrid = tmp;
+        return count;
+    }
+
+    public void swapBuffers() {
+        System.arraycopy(nextGrid, 0, currentGrid, 0, currentGrid.length);
     }
 
     public void update() {
-        conwayUpdate();
+        updateRule.update(this);
+        swapBuffers();
     }
 }

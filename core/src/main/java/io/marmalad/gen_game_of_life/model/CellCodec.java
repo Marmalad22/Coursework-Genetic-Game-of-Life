@@ -38,6 +38,7 @@ public final class CellCodec {
         return cell & GENOME_MASK;
     }
 
+
     public static boolean isAlive(int cell) {
         return (cell & ALIVE_BIT) != 0;
     }
@@ -100,7 +101,7 @@ public final class CellCodec {
 
     public static int setFood(int cell, int food) {
         int clampedFood = MathUtils.clamp(food, 0, MAX_FOOD);
-        return (cell & ~FOOD_MASK) | (clampedFood << ENERGY_SHIFT);
+        return (cell & ~FOOD_MASK) | (clampedFood << FOOD_SHIFT);
     }
 
 
@@ -108,8 +109,8 @@ public final class CellCodec {
         return setFood(0, food);
     }
 
-    public static int createDefaultCell(boolean alive, int initialEnergy, int initialFood) {
-        int cell = DEFAULT_GENOME;
+    public static int createCell(int genome, boolean alive, int initialEnergy, int initialFood) {
+        int cell = genome;
         cell = setAlive(cell, alive);
         cell = setEnergy(cell, alive ? initialEnergy : 0);
         return setFood(cell, initialFood);

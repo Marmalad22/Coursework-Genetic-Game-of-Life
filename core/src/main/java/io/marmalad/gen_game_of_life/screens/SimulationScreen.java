@@ -17,6 +17,8 @@ import com.kotcrab.vis.ui.widget.VisTextButton;
 import io.marmalad.gen_game_of_life.GameOfLife;
 import io.marmalad.gen_game_of_life.control.CameraInputController;
 import io.marmalad.gen_game_of_life.model.GridModel;
+import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGenetics;
+import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithSpecificRules;
 import io.marmalad.gen_game_of_life.view.GridView;
 
 public class SimulationScreen extends ScreenAdapter {
@@ -38,17 +40,19 @@ public class SimulationScreen extends ScreenAdapter {
     public SimulationScreen(final GameOfLife game) {
         this.game = game;
 
-        this.gridModel = new GridModel(20, 125, 125);
-        this.gridView = new GridView(game.shapeRenderer);
+        this.gridModel = new GridModel(125, 125, 0.1f);
+        this.gridModel.fillWithRandomGenome();
+        this.gridModel.setUpdateRule(new UpdateWithGenetics());
+        this.gridView = new GridView(game.shapeRenderer, 20);
 
         this.camera = new OrthographicCamera();
         camera.setToOrtho(false, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         camera.position.set(
-            gridModel.getWidth() / 2f * gridModel.getCellSize(),
-            gridModel.getHeight() / 2f * gridModel.getCellSize(),
+            gridModel.getWidth() / 2f * gridView.getCellSize(),
+            gridModel.getHeight() / 2f * gridView.getCellSize(),
             0
         );
-        cameraInputController = new CameraInputController(camera, gridModel);
+        cameraInputController = new CameraInputController(camera, gridModel, gridView);
 
         this.viewport = new ScreenViewport(camera);
         this.uiStage =  new Stage(new ScreenViewport(), game.spriteBatch);
