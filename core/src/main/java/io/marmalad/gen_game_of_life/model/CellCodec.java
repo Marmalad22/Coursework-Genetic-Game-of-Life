@@ -1,15 +1,5 @@
 package io.marmalad.gen_game_of_life.model;
 
-/*
-Класс для оперирования битмасками клеток.
-Клетка представляет собой число, в котором каждый бит отвечает за определенную характеристику:
-0 бит - жива ли клетка
-1 бит - скорость метаболизма, 0 - экономная клетка, 1 - прожорливая клетка
-2-9 бит - маска генома выживания
-10-17 бит - маска генома рождения
-18-31 бит - энергия
- */
-
 import com.badlogic.gdx.math.MathUtils;
 
 public final class CellCodec {
@@ -34,7 +24,7 @@ public final class CellCodec {
 
     private CellCodec() {}
 
-    public static int getGenomeMask(int cell) {
+    public static int getGenome(int cell) {
         return cell & GENOME_MASK;
     }
 

@@ -5,12 +5,14 @@ import io.marmalad.gen_game_of_life.model.update_rules.UpdateRule;
 import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGeneralRule;
 
 public class GridModel {
-    private int width, height;
     private int basicFood = 12, foodRegen = 1, maxFood = 50;
-    private int basicEnergy = 10;
+    private int basicEnergy = 10, maxEnergy = 34;
+    private float mutationChance;
+
+    private int width, height;
     private int[] currentGrid, nextGrid;
     public final int[] cellNeighbours = new int[8];
-    private float mutationChance;
+
     private int globalRule = CellCodec.DEFAULT_GENOME;
     private UpdateRule updateRule;
 
@@ -26,18 +28,20 @@ public class GridModel {
     public void fillWithEmptyCells() {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                setCurrentGridElementAt(CellCodec.createEmptyCell(maxFood), x, y);
+                setCurrentGridElementAt(
+                    CellCodec.createEmptyCell(0),
+                    x, y);
             }
         }
     }
 
-    public void fillWithRandomAliveness() {
+    public void fillWithRandomAliveness(float chance) {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 setCurrentGridElementAt(
                     CellCodec.createCell(
                         CellCodec.DEFAULT_GENOME,
-                        MathUtils.randomBoolean(this.mutationChance),
+                        MathUtils.randomBoolean(chance),
                         basicEnergy,
                         basicFood),
                     x, y);
@@ -45,12 +49,12 @@ public class GridModel {
         }
     }
 
-    public void fillWithRandomGenome() {
+    public void fillWithRandomGenome(float chance) {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 setCurrentGridElementAt(
                     CellCodec.createRandomCell(
-                        MathUtils.randomBoolean(this.mutationChance),
+                        MathUtils.randomBoolean(chance),
                         basicEnergy,
                         basicFood),
                     x, y);
@@ -72,6 +76,10 @@ public class GridModel {
 
     public int getMaxFood() {
         return maxFood;
+    }
+
+    public int getMaxEnergy() {
+        return maxEnergy;
     }
 
     public float getMutationChance() {

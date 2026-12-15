@@ -17,8 +17,8 @@ import com.kotcrab.vis.ui.widget.VisTextButton;
 import io.marmalad.gen_game_of_life.GameOfLife;
 import io.marmalad.gen_game_of_life.control.CameraInputController;
 import io.marmalad.gen_game_of_life.model.GridModel;
+import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGeneralRule;
 import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGenetics;
-import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithSpecificRules;
 import io.marmalad.gen_game_of_life.view.GridView;
 
 public class SimulationScreen extends ScreenAdapter {
@@ -40,8 +40,8 @@ public class SimulationScreen extends ScreenAdapter {
     public SimulationScreen(final GameOfLife game) {
         this.game = game;
 
-        this.gridModel = new GridModel(125, 125, 0.1f);
-        this.gridModel.fillWithRandomGenome();
+        this.gridModel = new GridModel(125, 125, 0.05f);
+        this.gridModel.fillWithRandomAliveness(0.2f);
         this.gridModel.setUpdateRule(new UpdateWithGenetics());
         this.gridView = new GridView(game.shapeRenderer, 20);
 
@@ -57,7 +57,7 @@ public class SimulationScreen extends ScreenAdapter {
         this.viewport = new ScreenViewport(camera);
         this.uiStage =  new Stage(new ScreenViewport(), game.spriteBatch);
         buildUi();
-        inputMultiplexer = new InputMultiplexer(uiStage, cameraInputController);
+        this.inputMultiplexer = new InputMultiplexer(uiStage, cameraInputController);
         Gdx.input.setInputProcessor(inputMultiplexer);
     }
 

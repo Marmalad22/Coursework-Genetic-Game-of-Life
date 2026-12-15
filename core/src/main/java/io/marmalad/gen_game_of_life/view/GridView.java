@@ -3,9 +3,12 @@ package io.marmalad.gen_game_of_life.view;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.MathUtils;
+import io.marmalad.gen_game_of_life.model.CellCodec;
 import io.marmalad.gen_game_of_life.model.GridModel;
 
 public class GridView {
+    private static final Color tempColor = new Color();
     private final ShapeRenderer shapeRenderer;
     private int cellSize;
 
@@ -22,8 +25,8 @@ public class GridView {
         shapeRenderer.setProjectionMatrix(camera.combined);
 
         VisibleBounds bounds = calculateVisibleBounds(gridModel, camera, cellSize);
+        renderCells(gridModel, bounds);
         renderGrid(gridModel, bounds);
-        renderAliveCells(gridModel, bounds);
     }
 
     private void renderGrid(GridModel gridModel, VisibleBounds bounds) {
@@ -50,22 +53,64 @@ public class GridView {
         shapeRenderer.end();
     }
 
-    private void renderAliveCells(GridModel gridModel, VisibleBounds bounds) {
+    private void renderCells(GridModel gridModel, VisibleBounds bounds) {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         shapeRenderer.setColor(Color.BLUE);
         for (int y = bounds.startY(); y < bounds.endY(); y++) {
             for (int x = bounds.startX(); x < bounds.endX(); x++) {
-                if (gridModel.isCellAliveAt(x, y)) {
+                int cell = gridModel.getCurrentGridElementAt(x, y);
+                if (CellCodec.isAlive(cell)) {
+                    setAliveCellColor(cell, gridModel.getMaxEnergy());
                     shapeRenderer.rect(
                         x * cellSize,
-                        y * cellSize + 1,
-                        cellSize - 1,
-                        cellSize - 1
+                        y * cellSize,
+                        cellSize,
+                        cellSize
                     );
+                }
+                else {
+                    int food = CellCodec.getFood(cell);
+                    if (food > 0) {
+                        setFoodColor(food, gridModel.getMaxFood());
+                        shapeRenderer.rect(
+                            x * cellSize,
+                            y * cellSize,
+                            cellSize,
+                            cellSize
+                        );
+                    }
                 }
             }
         }
         shapeRenderer.end();
+    }
+
+    private void setAliveCellColor(int cell, int maxEnergy) {
+        int genome = CellCodec.getGenome(cell);
+        float hue = (genome * 137.508f) % 360f;
+
+        int energy = CellCodec.getEnergy(cell);
+        float saturation, value;
+
+        if (energy == 0) {
+            saturation = 0.85f;
+            value = 0.9f;
+        }
+        else {
+            float energyRatio = MathUtils.clamp((float) energy / maxEnergy, 0f, 1f);
+            saturation = energyRatio;
+            value = 0.45f + 0.55f * energyRatio;
+        }
+
+        tempColor.fromHsv(hue, saturation, value);
+        tempColor.a = 1;
+        shapeRenderer.setColor(tempColor);
+    }
+
+    private void setFoodColor(int cell, int maxFood) {
+        float clamped = MathUtils.clamp((float) cell / maxFood, 0f, 1f);
+        tempColor.set(0.12f, 0.16f + 0.22f * clamped, 0.12f, 1f);
+        shapeRenderer.setColor(tempColor);
     }
 
     private record VisibleBounds(int startX, int startY, int endX, int endY) {}
@@ -80,6 +125,4 @@ public class GridView {
 
         return new VisibleBounds(startX, startY, endX, endY);
     }
-
-
 }
