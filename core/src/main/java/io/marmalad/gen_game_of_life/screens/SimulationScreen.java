@@ -6,9 +6,8 @@ import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.scenes.scene2d.Actor;
-import com.badlogic.gdx.scenes.scene2d.Stage;
-import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
@@ -17,9 +16,11 @@ import com.kotcrab.vis.ui.FocusManager;
 import com.kotcrab.vis.ui.VisUI;
 import com.kotcrab.vis.ui.widget.VisTable;
 import com.kotcrab.vis.ui.widget.VisTextButton;
+import com.kotcrab.vis.ui.widget.VisTextField;
 import io.marmalad.gen_game_of_life.GameOfLife;
 import io.marmalad.gen_game_of_life.control.BrushController;
 import io.marmalad.gen_game_of_life.control.brushes.DrawingBrush;
+import io.marmalad.gen_game_of_life.control.brushes.ErasingBrush;
 import io.marmalad.gen_game_of_life.control.brushes.MovingBrush;
 import io.marmalad.gen_game_of_life.model.GridModel;
 import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGeneralRule;
@@ -39,12 +40,12 @@ public class SimulationScreen extends ScreenAdapter implements ControlPanel.List
     private final Viewport viewport;
 
     private Stage uiStage;
-    private ControlPanel controlPanel;
-    private ToolbarPanel toolbarPanel;
     private ModeSettingsWindow modeSettingsWindow;
     private InputMultiplexer inputMultiplexer;
 
     private static final int MAX_STEPS_PER_FRAME = 20;
+    private static final int INITIAL_WIDTH = 125;
+    private static final int INITIAL_HEIGHT = 125;
     private boolean paused = true;
     private float stepInterval = 1f / 15f;
     private float stepAccumulator = 0f;
@@ -73,8 +74,34 @@ public class SimulationScreen extends ScreenAdapter implements ControlPanel.List
     public void show() {
         if (uiStage == null) {
             uiStage = new Stage(new ScreenViewport(), game.spriteBatch);
+            final Vector2 stageCoords = new Vector2();
+            uiStage.addCaptureListener(new InputListener() {
+                @Override
+                public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+                    if (!(event.getTarget() instanceof VisTextField)) {
+                        FocusManager.resetFocus(uiStage);
+                        uiStage.setKeyboardFocus(null);
+                        uiStage.setScrollFocus(null);
+                    }
+                    return false;
+                }
 
-            controlPanel = new ControlPanel(this, 15);
+                @Override
+                public boolean scrolled(InputEvent event, float x, float y, float amountX, float amountY) {
+                    uiStage.screenToStageCoordinates(stageCoords.set(Gdx.input.getX(), Gdx.input.getY()));
+                    if (uiStage.hit(stageCoords.x, stageCoords.y, true) != null) {
+                        return true;
+                    }
+
+                    FocusManager.resetFocus(uiStage);
+                    uiStage.setKeyboardFocus(null);
+                    uiStage.setScrollFocus(null);
+                    event.stop();
+                    return false;
+                }
+            });
+
+            ControlPanel controlPanel = new ControlPanel(this, 15, INITIAL_WIDTH, INITIAL_HEIGHT);
             VisTable root = new VisTable();
             root.setFillParent(true);
             root.setTouchable(Touchable.childrenOnly);
@@ -82,7 +109,7 @@ public class SimulationScreen extends ScreenAdapter implements ControlPanel.List
 
             root.add().expand();
 
-            toolbarPanel = new ToolbarPanel();
+            ToolbarPanel toolbarPanel = new ToolbarPanel();
             toolbarPanel.addTool(
                 "Движение",
                 () -> brushController.setBrush(new MovingBrush())
@@ -90,6 +117,10 @@ public class SimulationScreen extends ScreenAdapter implements ControlPanel.List
             toolbarPanel.addTool(
                 "Клетка",
                 () -> brushController.setBrush(new DrawingBrush())
+            );
+            toolbarPanel.addTool(
+                "Ластик",
+                () -> brushController.setBrush(new ErasingBrush())
             );
             toolbarPanel.selectTool(0);
             root.add(toolbarPanel).right().top();
@@ -101,16 +132,7 @@ public class SimulationScreen extends ScreenAdapter implements ControlPanel.List
             uiStage.addActor(modeSettingsWindow);
             modeSettingsWindow.centerWindow();
 
-            InputAdapter unfocusOnWorldClick = new InputAdapter() {
-                @Override
-                public boolean touchDown(int screenX, int screenY, int pointer, int button) {
-                    FocusManager.resetFocus(uiStage);
-                    uiStage.setKeyboardFocus(null);
-                    return false;
-                }
-            };
-
-            inputMultiplexer = new InputMultiplexer(uiStage, unfocusOnWorldClick, brushController);
+            inputMultiplexer = new InputMultiplexer(uiStage, brushController);
         }
 
         Gdx.input.setInputProcessor(inputMultiplexer);
@@ -211,5 +233,18 @@ public class SimulationScreen extends ScreenAdapter implements ControlPanel.List
     @Override
     public void onClear() {
         gridModel.fillWithEmptyCells();
+    }
+
+    @Override
+    public void onResize(int width, int height) {
+        gridModel.resize(width, height);
+        stepAccumulator = 0f;
+
+        camera.position.set(
+            gridModel.getWidth() / 2f * gridView.getCellSize(),
+            gridModel.getHeight() / 2f * gridView.getCellSize(),
+            0
+        );
+        camera.update();
     }
 }

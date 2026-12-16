@@ -75,6 +75,42 @@ public class GridModel {
         setCurrentGridElementAt(cell, x, y);
     }
 
+    public void eraseCell(int x, int y) {
+        if (!isInBounds(x, y)) {
+            return;
+        }
+
+        int food = CellCodec.getFood(getCurrentGridElementAt(x, y));
+        setCurrentGridElementAt(
+            CellCodec.createEmptyCell(food),
+            x, y);
+    }
+
+    public void resize(int newWidth, int newHeight) {
+        newWidth = MathUtils.clamp(newWidth, 10, 1000);
+        newHeight = MathUtils.clamp(newHeight, 10, 1000);
+
+        if (newWidth == width && newHeight == height) {
+            return;
+        }
+
+        int oldWidth = this.width;
+        int oldHeight = this.height;
+        int[] oldGrid = this.currentGrid;
+
+        this.width = newWidth;
+        this.height = newHeight;
+        this.currentGrid = new int[width * height];
+        this.nextGrid = new int[width * height];
+        fillWithEmptyCells();
+
+        int copyWidth = Math.min(oldWidth, newWidth);
+        int copyHeight = Math.min(oldHeight, newHeight);
+        for (int y = 0; y < copyHeight; y++) {
+            System.arraycopy(oldGrid, y * oldWidth, currentGrid, y * newWidth, copyWidth);
+        }
+    }
+
     private boolean isInBounds(int x, int y) {
         return x >= 0 && x < width && y >= 0 && y < height;
     }

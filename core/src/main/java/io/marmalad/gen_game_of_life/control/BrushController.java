@@ -1,5 +1,6 @@
 package io.marmalad.gen_game_of_life.control;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -21,6 +22,13 @@ public class BrushController extends InputAdapter {
     private Brush draggingBrush = null;
     private int activeButton = -1;
 
+    private static final float MIN_ZOOM = 0.2f;
+    private static final float MAX_ZOOM = 8f;
+    private static final float ZOOM_STEP = 1.12f;
+
+    private final Vector3 worldBefore = new Vector3();
+    private final Vector3 worldAfter = new Vector3();
+
     public BrushController(OrthographicCamera camera, GridModel gridModel, GridView gridView) {
         this.camera = camera;
         this.gridModel = gridModel;
@@ -29,6 +37,33 @@ public class BrushController extends InputAdapter {
 
     public void setBrush(Brush brush) {
         activeBrush = brush;
+    }
+
+    @Override
+    public boolean scrolled(float amountX, float amountY) {
+        float oldZoom = camera.zoom;
+        float factor = amountY > 0 ? ZOOM_STEP : 1f / ZOOM_STEP;
+        float newZoom = MathUtils.clamp(oldZoom * factor, MIN_ZOOM, MAX_ZOOM);
+
+        if (newZoom == oldZoom) {
+            return true;
+        }
+
+        int mouseX = Gdx.input.getX();
+        int mouseY = Gdx.input.getY();
+
+        worldBefore.set(mouseX, mouseY, 0);
+        camera.unproject(worldBefore);
+
+        camera.zoom = newZoom;
+        camera.update();
+
+        worldAfter.set(mouseX, mouseY, 0);
+        camera.unproject(worldAfter);
+
+        camera.position.add(worldBefore.x - worldAfter.x, worldBefore.y - worldAfter.y, 0);
+        camera.update();
+        return true;
     }
 
     public void update(float delta) {

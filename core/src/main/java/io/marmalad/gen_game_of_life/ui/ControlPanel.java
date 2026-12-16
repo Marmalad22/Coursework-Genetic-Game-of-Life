@@ -20,9 +20,11 @@ public class ControlPanel extends VisTable {
         void onToggleModeSettings();
         void onFill(FillingMode fillingMode, float chance);
         void onClear();
+        void onResize(int width, int height);
     }
 
     private static final float PANEL_WIDTH = 210f;
+    private final int initialWidth, initialHeight;
 
     private final Listener listener;
     private boolean paused = true;
@@ -32,8 +34,11 @@ public class ControlPanel extends VisTable {
     private IntSpinnerModel speedModel;
     private Spinner speedSpinner;
 
-    public ControlPanel(Listener listener, int initialTps) {
+    public ControlPanel(Listener listener, int initialTps, int initialWidth, int initialHeight) {
         this.listener = listener;
+
+        this.initialWidth = initialWidth;
+        this.initialHeight = initialHeight;
 
         setBackground("window-bg");
         setTouchable(Touchable.enabled);
@@ -141,6 +146,26 @@ public class ControlPanel extends VisTable {
                 listener.onClear();
             }
         });
+
+        IntSpinnerModel widthModel = new IntSpinnerModel(initialWidth, 10, 400, 10);
+        IntSpinnerModel heightModel = new IntSpinnerModel(initialHeight, 10, 400, 10);
+
+        Spinner widthSpinner = new Spinner("W:", widthModel);
+        Spinner heightSpinner = new Spinner("H:", heightModel);
+
+        VisTable sizeRow = new VisTable();
+        sizeRow.add(widthSpinner).growX().padRight(4);
+        sizeRow.add(heightSpinner).growX();
+        add(sizeRow).growX().row();
+
+        VisTextButton applySizeButton = new VisTextButton("Изменить размер");
+        applySizeButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                listener.onResize(widthModel.getValue(), heightModel.getValue());
+            }
+        });
+        add(applySizeButton).growX().row();
     }
 
     private void setPaused(boolean paused) {

@@ -2,6 +2,7 @@ package io.marmalad.gen_game_of_life.ui;
 
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.kotcrab.vis.ui.FocusManager;
 import com.kotcrab.vis.ui.widget.VisLabel;
 import com.kotcrab.vis.ui.widget.VisTable;
 import com.kotcrab.vis.ui.widget.VisWindow;
@@ -41,6 +42,16 @@ public class ModeSettingsWindow extends VisWindow {
     @Override
     protected void close() {
         setVisible(false);
+    }
+
+    @Override
+    public void setVisible(boolean visible) {
+        if (!visible && getStage() != null) {
+            FocusManager.resetFocus(getStage());
+            getStage().setKeyboardFocus(null);
+            getStage().setScrollFocus(null);
+        }
+        super.setVisible(visible);
     }
 
     public void setMode(SimulationMode mode) {
