@@ -21,13 +21,18 @@ public final class CellCodec {
     public static final int DEFAULT_GENOME =
         (((1 << 1) | (1 << 2)) << SURVIVAL_GENOME_SHIFT) |
             ((1 << 2) << BORN_GENOME_SHIFT);
+    private static int highMetabolicFoodIntake = 4;
+    private static int lowMetabolicFoodIntake = 2;
+    private static int highMetabolicEnergyCost = 2;
+    private static int lowMetabolicEnergyCost = 1;
+    private static int highMetabolicBirthFoodCost = 30;
+    private static int lowMetabolicBirthFoodCost = 15;
 
     private CellCodec() {}
 
     public static int getGenome(int cell) {
         return cell & GENOME_MASK;
     }
-
 
     public static boolean isAlive(int cell) {
         return (cell & ALIVE_BIT) != 0;
@@ -53,21 +58,72 @@ public final class CellCodec {
         return (cell & (1 << (aliveNeighbours - 1 + BORN_GENOME_SHIFT))) != 0;
     }
 
+    public static int setFastMetabolism(int cell, boolean fast) {
+        return fast ? (cell | METABOLISM_BIT) : (cell & ~METABOLISM_BIT);
+    }
+
+    public static int getHighMetabolicFoodIntake() {
+        return highMetabolicFoodIntake;
+    }
+
+    public static void setHighMetabolicFoodIntake(int v) {
+        highMetabolicFoodIntake = MathUtils.clamp(v, 0, MAX_FOOD);
+    }
+
+    public static int getLowMetabolicFoodIntake() {
+        return lowMetabolicFoodIntake;
+    }
+
+    public static void setLowMetabolicFoodIntake(int v) {
+        lowMetabolicFoodIntake = MathUtils.clamp(v, 0, MAX_FOOD);
+    }
+
+    public static int getHighMetabolicEnergyCost() {
+        return highMetabolicEnergyCost;
+    }
+
+    public static void setHighMetabolicEnergyCost(int v) {
+        highMetabolicEnergyCost = MathUtils.clamp(v, 0, MAX_ENERGY);
+    }
+
+    public static int getLowMetabolicEnergyCost() {
+        return lowMetabolicEnergyCost;
+    }
+
+    public static void setLowMetabolicEnergyCost(int v) {
+        lowMetabolicEnergyCost = MathUtils.clamp(v, 0, MAX_ENERGY);
+    }
+
+    public static int getHighMetabolicBirthFoodCost() {
+        return highMetabolicBirthFoodCost;
+    }
+
+    public static void setHighMetabolicBirthFoodCost(int v) {
+        highMetabolicBirthFoodCost = MathUtils.clamp(v, 0, MAX_ENERGY);
+    }
+
+    public static int getLowMetabolicBirthFoodCost() {
+        return lowMetabolicBirthFoodCost;
+    }
+
+    public static void setLowMetabolicBirthFoodCost(int v) {
+        lowMetabolicBirthFoodCost = MathUtils.clamp(v, 0, MAX_ENERGY);
+    }
 
     public static boolean isFastMetabolism(int cell) {
         return (cell & METABOLISM_BIT) != 0;
     }
 
     public static int getFoodIntake(int cell) {
-        return isFastMetabolism(cell) ? 4 : 2;
+        return isFastMetabolism(cell) ? highMetabolicFoodIntake : lowMetabolicFoodIntake;
     }
 
     public static int getEnergyCost(int cell) {
-        return isFastMetabolism(cell) ? 2 : 1;
+        return isFastMetabolism(cell) ? highMetabolicEnergyCost : lowMetabolicEnergyCost;
     }
 
     public static int getBirthFoodCost(int cell) {
-        return isFastMetabolism(cell) ? 30 : 15;
+        return isFastMetabolism(cell) ? highMetabolicBirthFoodCost : lowMetabolicBirthFoodCost;
     }
 
 
@@ -92,6 +148,16 @@ public final class CellCodec {
     public static int setFood(int cell, int food) {
         int clampedFood = MathUtils.clamp(food, 0, MAX_FOOD);
         return (cell & ~FOOD_MASK) | (clampedFood << FOOD_SHIFT);
+    }
+
+    public static int setSurvivalRule(int cell, int neighbors, boolean enabled) {
+        int bit = 1 << (SURVIVAL_GENOME_SHIFT + neighbors - 1); // без "- 1", если отсчёт с 0
+        return enabled ? (cell | bit) : (cell & ~bit);
+    }
+
+    public static int setBornRule(int cell, int neighbors, boolean enabled) {
+        int bit = 1 << (BORN_GENOME_SHIFT + neighbors - 1);
+        return enabled ? (cell | bit) : (cell & ~bit);
     }
 
 

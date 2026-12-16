@@ -1,6 +1,7 @@
 package io.marmalad.gen_game_of_life.screens;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
@@ -12,37 +13,48 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import com.kotcrab.vis.ui.FocusManager;
+import com.kotcrab.vis.ui.VisUI;
 import com.kotcrab.vis.ui.widget.VisTable;
 import com.kotcrab.vis.ui.widget.VisTextButton;
 import io.marmalad.gen_game_of_life.GameOfLife;
-import io.marmalad.gen_game_of_life.control.CameraInputController;
+import io.marmalad.gen_game_of_life.control.BrushController;
+import io.marmalad.gen_game_of_life.control.brushes.DrawingBrush;
+import io.marmalad.gen_game_of_life.control.brushes.MovingBrush;
 import io.marmalad.gen_game_of_life.model.GridModel;
 import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGeneralRule;
 import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGenetics;
+import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithSpecificRules;
+import io.marmalad.gen_game_of_life.ui.*;
 import io.marmalad.gen_game_of_life.view.GridView;
 
-public class SimulationScreen extends ScreenAdapter {
+public class SimulationScreen extends ScreenAdapter implements ControlPanel.Listener {
     private final GameOfLife game;
 
     private final GridModel gridModel;
     private final GridView gridView;
 
     private final OrthographicCamera camera;
-    private final CameraInputController cameraInputController;
+    private final BrushController brushController;
     private final Viewport viewport;
-    private final Stage uiStage;
-    private final InputMultiplexer inputMultiplexer;
 
-    private int stepSpeed = 4, maxStep = 1;
-    private float step;
+    private Stage uiStage;
+    private ControlPanel controlPanel;
+    private ToolbarPanel toolbarPanel;
+    private ModeSettingsWindow modeSettingsWindow;
+    private InputMultiplexer inputMultiplexer;
+
+    private static final int MAX_STEPS_PER_FRAME = 20;
     private boolean paused = true;
+    private float stepInterval = 1f / 15f;
+    private float stepAccumulator = 0f;
 
     public SimulationScreen(final GameOfLife game) {
         this.game = game;
 
         this.gridModel = new GridModel(125, 125, 0.05f);
         this.gridModel.fillWithRandomAliveness(0.2f);
-        this.gridModel.setUpdateRule(new UpdateWithGenetics());
+        this.gridModel.setUpdateRule(new UpdateWithGeneralRule());
         this.gridView = new GridView(game.shapeRenderer, 20);
 
         this.camera = new OrthographicCamera();
@@ -52,58 +64,82 @@ public class SimulationScreen extends ScreenAdapter {
             gridModel.getHeight() / 2f * gridView.getCellSize(),
             0
         );
-        cameraInputController = new CameraInputController(camera, gridModel, gridView);
+        this.brushController = new BrushController(camera, gridModel, gridView);
 
         this.viewport = new ScreenViewport(camera);
-        this.uiStage =  new Stage(new ScreenViewport(), game.spriteBatch);
-        buildUi();
-        this.inputMultiplexer = new InputMultiplexer(uiStage, cameraInputController);
+    }
+
+    @Override
+    public void show() {
+        if (uiStage == null) {
+            uiStage = new Stage(new ScreenViewport(), game.spriteBatch);
+
+            controlPanel = new ControlPanel(this, 15);
+            VisTable root = new VisTable();
+            root.setFillParent(true);
+            root.setTouchable(Touchable.childrenOnly);
+            root.add(controlPanel).left().top();
+
+            root.add().expand();
+
+            toolbarPanel = new ToolbarPanel();
+            toolbarPanel.addTool(
+                "Движение",
+                () -> brushController.setBrush(new MovingBrush())
+            );
+            toolbarPanel.addTool(
+                "Клетка",
+                () -> brushController.setBrush(new DrawingBrush())
+            );
+            toolbarPanel.selectTool(0);
+            root.add(toolbarPanel).right().top();
+
+            uiStage.addActor(root);
+
+            modeSettingsWindow = new ModeSettingsWindow(gridModel);
+            modeSettingsWindow.setVisible(false);
+            uiStage.addActor(modeSettingsWindow);
+            modeSettingsWindow.centerWindow();
+
+            InputAdapter unfocusOnWorldClick = new InputAdapter() {
+                @Override
+                public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+                    FocusManager.resetFocus(uiStage);
+                    uiStage.setKeyboardFocus(null);
+                    return false;
+                }
+            };
+
+            inputMultiplexer = new InputMultiplexer(uiStage, unfocusOnWorldClick, brushController);
+        }
+
         Gdx.input.setInputProcessor(inputMultiplexer);
     }
 
-    private void buildUi() {
-        VisTable root = new VisTable();
-        root.setFillParent(true);
-        root.top().left();
-
-        VisTable sidePanel = new VisTable();
-        sidePanel.setBackground("window-bg");
-        sidePanel.top();
-
-        VisTextButton startButton = new VisTextButton("Start");
-        startButton.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, Actor actor) {
-                paused = !paused;
-                startButton.setText(paused ? "Start" : "Pause");
-            }
-        });
-
-        sidePanel.setTouchable(Touchable.enabled);
-
-        sidePanel.add(startButton).fillX().pad(8).row();
-        root.add(sidePanel).growY().pad(8);
-        root.add().expand().fill();
-        uiStage.addActor(root);
-    }
-
     private void update(float delta) {
-        step += stepSpeed * delta;
-        if (step >= maxStep) {
-            step -= maxStep;
+        if (paused) return;
+
+        stepAccumulator += Math.min(delta, 0.25f);
+
+        int stepsThisFrame = 0;
+        while (stepAccumulator >= stepInterval && stepsThisFrame < MAX_STEPS_PER_FRAME) {
             gridModel.update();
+            stepAccumulator -= stepInterval;
+            stepsThisFrame++;
+        }
+
+        if (stepsThisFrame == MAX_STEPS_PER_FRAME) {
+            stepAccumulator = 0f;
         }
     }
 
     @Override
     public void render(float delta) {
-        if (!paused) {
-            update(delta);
-        }
+        brushController.update(delta);
+        update(delta);
+        camera.update();
 
         ScreenUtils.clear(Color.DARK_GRAY);
-        cameraInputController.update(delta);
-        camera.update();
         gridView.render(gridModel, camera);
         uiStage.act(delta);
         uiStage.draw();
@@ -111,6 +147,7 @@ public class SimulationScreen extends ScreenAdapter {
 
     @Override
     public void resize(int width, int height) {
+        if (width <= 0 || height <= 0) return;
         viewport.update(width, height, false);
         uiStage.getViewport().update(width, height, true);
     }
@@ -118,5 +155,61 @@ public class SimulationScreen extends ScreenAdapter {
     @Override
     public void dispose() {
         uiStage.dispose();
+    }
+
+    @Override
+    public void onTogglePause(boolean paused) {
+        this.paused = paused;
+        this.stepAccumulator = 0f;
+    }
+
+    @Override
+    public void onStep() {
+        gridModel.update();
+    }
+
+    @Override
+    public void onSpeedChanged(int tickPerSecond) {
+        this.stepInterval = 1f / tickPerSecond;
+    }
+
+    @Override
+    public void onModeChanged(SimulationMode selected) {
+        switch (selected) {
+            case SimulationMode.GENERAL -> {
+                gridModel.setUpdateRule(new UpdateWithGeneralRule());
+                modeSettingsWindow.setMode(SimulationMode.GENERAL);
+            }
+            case SimulationMode.SPECIFIC -> {
+                gridModel.setUpdateRule(new UpdateWithSpecificRules());
+                modeSettingsWindow.setMode(SimulationMode.SPECIFIC);
+            }
+            case SimulationMode.GENETICS -> {
+                gridModel.setUpdateRule(new UpdateWithGenetics());
+                modeSettingsWindow.setMode(SimulationMode.GENETICS);
+            }
+        }
+    }
+
+    @Override
+    public void onToggleModeSettings() {
+        boolean show = !modeSettingsWindow.isVisible();
+        modeSettingsWindow.setVisible(show);
+        if (show) {
+            modeSettingsWindow.toFront();
+        }
+    }
+
+    @Override
+    public void onFill(FillingMode fillingMode, float chance) {
+        switch (fillingMode) {
+            case FillingMode.RANDOM_ALIVNESS -> gridModel.fillWithRandomAliveness(chance);
+            case FillingMode.RANDOM_GENOME -> gridModel.fillWithRandomGenome(chance);
+        }
+    }
+
+    @Override
+    public void onClear() {
+        gridModel.fillWithEmptyCells();
     }
 }

@@ -5,7 +5,8 @@ import io.marmalad.gen_game_of_life.model.update_rules.UpdateRule;
 import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGeneralRule;
 
 public class GridModel {
-    private int basicFood = 12, foodRegen = 1, maxFood = 50;
+    private int basicFood = 12, maxFood = 50;
+    private float foodRegen = 1f;
     private int basicEnergy = 10, maxEnergy = 34;
     private float mutationChance;
 
@@ -14,6 +15,8 @@ public class GridModel {
     public final int[] cellNeighbours = new int[8];
 
     private int globalRule = CellCodec.DEFAULT_GENOME;
+    private int specificRule = globalRule;
+    private int geneticRule = globalRule;
     private UpdateRule updateRule;
 
     public GridModel(int width, int height, float mutationChance) {
@@ -29,7 +32,7 @@ public class GridModel {
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 setCurrentGridElementAt(
-                    CellCodec.createEmptyCell(0),
+                    CellCodec.createEmptyCell(basicFood),
                     x, y);
             }
         }
@@ -40,7 +43,7 @@ public class GridModel {
             for (int x = 0; x < width; x++) {
                 setCurrentGridElementAt(
                     CellCodec.createCell(
-                        CellCodec.DEFAULT_GENOME,
+                        globalRule,
                         MathUtils.randomBoolean(chance),
                         basicEnergy,
                         basicFood),
@@ -62,6 +65,20 @@ public class GridModel {
         }
     }
 
+    public void spawnCell(int x, int y) {
+        if (!isInBounds(x, y)) {
+            return;
+        }
+
+        int food = CellCodec.getFood(getCurrentGridElementAt(x, y));
+        int cell = updateRule.createCell(this, food);
+        setCurrentGridElementAt(cell, x, y);
+    }
+
+    private boolean isInBounds(int x, int y) {
+        return x >= 0 && x < width && y >= 0 && y < height;
+    }
+
     public int getWidth() {
         return width;
     }
@@ -70,12 +87,16 @@ public class GridModel {
         return height;
     }
 
-    public int getFoodRegen() {
+    public float getFoodRegen() {
         return foodRegen;
     }
 
     public int getMaxFood() {
         return maxFood;
+    }
+
+    public int getBasicFood() {
+        return basicFood;
     }
 
     public int getMaxEnergy() {
@@ -88,6 +109,52 @@ public class GridModel {
 
     public int getGlobalRule() {
         return globalRule;
+    }
+
+    public int getSpecificRule() {
+        return specificRule;
+    }
+
+    public int getGeneticRule() {
+        return geneticRule;
+    }
+
+    public int getBasicEnergy() { return basicEnergy; }
+
+    public void setBasicFood(int basicFood) {
+        this.basicFood = MathUtils.clamp(basicFood, 0, CellCodec.MAX_FOOD);
+    }
+
+    public void setFoodRegen(float foodRegen) {
+        this.foodRegen = MathUtils.clamp(foodRegen, 0, CellCodec.MAX_FOOD);
+    }
+
+    public void setMaxFood(int maxFood) {
+        this.maxFood = MathUtils.clamp(maxFood, 0, CellCodec.MAX_FOOD);
+    }
+
+    public void setBasicEnergy(int basicEnergy) {
+        this.basicEnergy = MathUtils.clamp(basicEnergy, 0, CellCodec.MAX_ENERGY);
+    }
+
+    public void setMaxEnergy(int maxEnergy) {
+        this.maxEnergy = MathUtils.clamp(maxEnergy, 1, CellCodec.MAX_ENERGY);
+    }
+
+    public void setMutationChance(float mutationChance) {
+        this.mutationChance = MathUtils.clamp(mutationChance, 0f, 1f);
+    }
+
+    public void setGlobalRule(int globalRule) {
+        this.globalRule = globalRule;
+    }
+
+    public void setSpecificRule(int specificRule) {
+        this.specificRule = specificRule;
+    }
+
+    public void setGeneticRule(int geneticRule) {
+        this.geneticRule = geneticRule;
     }
 
     public void setUpdateRule(UpdateRule updateRule) {

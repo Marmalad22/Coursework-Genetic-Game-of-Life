@@ -11,9 +11,11 @@ public class UpdateWithSpecificRules implements UpdateRule {
             for (int x = 0; x < gridModel.getWidth(); x++) {
                 int aliveCount = gridModel.getAliveNeighboursCountAt(x, y);
                 int cell = gridModel.getCurrentGridElementAt(x, y);
-                int updatedCell = CellCodec.isAlive(cell)
-                    ? updateAliveCell(cell, aliveCount)
-                    : updateDeadCell(gridModel, aliveCount);
+                int updatedCell = CellCodec.setFood(
+                    CellCodec.isAlive(cell)
+                        ? updateAliveCell(cell, aliveCount)
+                        : updateDeadCell(gridModel, aliveCount),
+                    gridModel.getBasicFood());
                 gridModel.setNextGridElementAt(updatedCell, x, y);
             }
         }
@@ -40,5 +42,12 @@ public class UpdateWithSpecificRules implements UpdateRule {
         }
 
         return 0;
+    }
+
+    public int createCell(GridModel gridModel, int food) {
+        return CellCodec.setAlive(
+            gridModel.getSpecificRule(),
+            true
+        );
     }
 }

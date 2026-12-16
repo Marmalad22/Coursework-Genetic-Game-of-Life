@@ -7,24 +7,28 @@ import io.marmalad.gen_game_of_life.model.GridModel;
 public class UpdateWithGenetics implements UpdateRule {
     @Override
     public void update(GridModel gridModel) {
+        float regen = gridModel.getFoodRegen();
+        int baseRegen = (int) regen;
+        float extraChance = regen - baseRegen;
+        int maxFood = gridModel.getMaxFood();
+        int maxEnergy = gridModel.getMaxEnergy();
+
         for (int y = 0; y < gridModel.getHeight(); y++) {
             for (int x = 0; x < gridModel.getWidth(); x++) {
                 int cell = gridModel.getCurrentGridElementAt(x, y);
                 int food = CellCodec.getFood(cell);
                 int aliveCount = gridModel.getAliveNeighboursCountAt(x, y);
-                int updatedCell = CellCodec.isAlive(cell)
-                    ? updateAliveCell(cell, aliveCount, food)
-                    : updateDeadCell(gridModel, aliveCount, food);
 
-                gridModel.setNextGridElementAt(
-                    updatedCell,
-                    x, y
-                );
+                int updatedCell = CellCodec.isAlive(cell)
+                    ? updateAliveCell(cell, aliveCount, food, maxEnergy)
+                    : updateDeadCell(gridModel, aliveCount, food, baseRegen, extraChance, maxFood, maxEnergy);
+
+                gridModel.setNextGridElementAt(updatedCell, x, y);
             }
         }
     }
 
-    private static int updateAliveCell(int cell, int aliveCount, int food) {
+    private static int updateAliveCell(int cell, int aliveCount, int food, int maxEnergy) {
         if (!CellCodec.canSurvive(cell, aliveCount)) {
             return CellCodec.createEmptyCell(food);
         }
@@ -36,11 +40,19 @@ public class UpdateWithGenetics implements UpdateRule {
             return CellCodec.createEmptyCell(food - eaten);
         }
 
-        int updated_cell = CellCodec.setEnergy(cell, newEnergy);
-        return CellCodec.setFood(updated_cell, food - eaten);
+        int updatedCell = CellCodec.setEnergy(cell, Math.min(maxEnergy, newEnergy));
+        return CellCodec.setFood(updatedCell, food - eaten);
     }
 
-    private static int updateDeadCell(GridModel gridModel, int aliveCount, int food) {
+    private static int updateDeadCell(
+        GridModel gridModel,
+        int aliveCount,
+        int food,
+        int baseRegen,
+        float extraChance,
+        int maxFood,
+        int maxEnergy
+    ) {
         if (aliveCount >= 2) {
             int indexA = MathUtils.random(0, aliveCount - 1);
             int indexB = MathUtils.random(0, aliveCount - 2);
@@ -59,13 +71,31 @@ public class UpdateWithGenetics implements UpdateRule {
                 return CellCodec.createCell(
                     childGenome,
                     true,
-                    birthCost,
+                    Math.min(maxEnergy, birthCost),
                     food - birthCost
                 );
             }
         }
 
-        int regeneratedFood = Math.min(gridModel.getMaxFood(), food + gridModel.getFoodRegen());
-        return CellCodec.createEmptyCell(regeneratedFood);
+        if (food < maxFood) {
+            int gain = baseRegen;
+            if (extraChance > 0f && MathUtils.randomBoolean(extraChance)) {
+                gain++;
+            }
+            food = Math.min(maxFood, food + gain);
+        }
+
+        return CellCodec.createEmptyCell(food);
+    }
+
+    @Override
+    public int createCell(GridModel gridModel, int food) {
+        int foodTaken = CellCodec.getBirthFoodCost(gridModel.getGeneticRule());
+        return CellCodec.createCell(
+            gridModel.getGeneticRule(),
+            true,
+            Math.min(gridModel.getMaxEnergy(), foodTaken),
+            Math.max(0, food - foodTaken)
+        );
     }
 }
