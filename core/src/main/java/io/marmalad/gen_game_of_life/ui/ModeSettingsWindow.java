@@ -11,13 +11,13 @@ import com.kotcrab.vis.ui.widget.spinner.SimpleFloatSpinnerModel;
 import com.kotcrab.vis.ui.widget.spinner.Spinner;
 import io.marmalad.gen_game_of_life.model.CellCodec;
 import io.marmalad.gen_game_of_life.model.GridModel;
+import io.marmalad.gen_game_of_life.model.SimulationConfig;
 import io.marmalad.gen_game_of_life.model.SimulationMode;
 
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
 public class ModeSettingsWindow extends VisWindow {
-
     private final GridModel gridModel;
     private final VisTable content = new VisTable();
 
@@ -92,22 +92,24 @@ public class ModeSettingsWindow extends VisWindow {
     }
 
     private VisTable buildEnvironmentTable() {
+        SimulationConfig config = gridModel.getConfig();
         VisTable table = new VisTable();
         table.defaults().left().pad(2, 4, 2, 4);
 
-        table.add(createFloatSpinner("Мутация:", gridModel.getMutationChance(), 0f, 1f, 0.01f, 2, gridModel::setMutationChance));
-        table.add(createFloatSpinner("Реген еды:", gridModel.getFoodRegen(), 0f, CellCodec.MAX_FOOD, 0.1f, 2, gridModel::setFoodRegen)).row();
+        table.add(createFloatSpinner("Мутация:", config.getMutationChance(), 0f, 1f, 0.01f, 2, config::setMutationChance));
+        table.add(createFloatSpinner("Реген еды:", config.getFoodRegen(), 0f, CellCodec.MAX_FOOD, 0.1f, 2, config::setFoodRegen)).row();
 
-        table.add(createIntSpinner("Баз. еда:", gridModel.getBasicFood(), 0, CellCodec.MAX_FOOD, gridModel::setBasicFood));
-        table.add(createIntSpinner("Макс. еда:", gridModel.getMaxFood(), 0, CellCodec.MAX_FOOD, gridModel::setMaxFood)).row();
+        table.add(createIntSpinner("Баз. еда:", config.getBasicFood(), 0, CellCodec.MAX_FOOD, config::setBasicFood));
+        table.add(createIntSpinner("Макс. еда:", config.getMaxFood(), 0, CellCodec.MAX_FOOD, config::setMaxFood)).row();
 
-        table.add(createIntSpinner("Баз. эн.:", gridModel.getBasicEnergy(), 0, CellCodec.MAX_ENERGY, gridModel::setBasicEnergy));
-        table.add(createIntSpinner("Макс. эн.:", gridModel.getMaxEnergy(), 1, CellCodec.MAX_ENERGY, gridModel::setMaxEnergy)).row();
+        table.add(createIntSpinner("Баз. эн.:", config.getBasicEnergy(), 0, CellCodec.MAX_ENERGY, config::setBasicEnergy));
+        table.add(createIntSpinner("Макс. эн.:", config.getMaxEnergy(), 1, CellCodec.MAX_ENERGY, config::setMaxEnergy)).row();
 
         return table;
     }
 
     private VisTable buildMetabolismTable() {
+        SimulationConfig config = gridModel.getConfig();
         VisTable table = new VisTable();
         table.defaults().pad(2, 4, 2, 4);
 
@@ -116,16 +118,16 @@ public class ModeSettingsWindow extends VisWindow {
         table.add(new VisLabel("Быстр.")).row();
 
         table.add(new VisLabel("Потребление еды:")).left();
-        table.add(createIntSpinner("", CellCodec.getLowMetabolicFoodIntake(), 0, CellCodec.MAX_FOOD, CellCodec::setLowMetabolicFoodIntake));
-        table.add(createIntSpinner("", CellCodec.getHighMetabolicFoodIntake(), 0, CellCodec.MAX_FOOD, CellCodec::setHighMetabolicFoodIntake)).row();
+        table.add(createIntSpinner("", config.getLowMetabolicFoodIntake(), 0, CellCodec.MAX_FOOD, config::setLowMetabolicFoodIntake));
+        table.add(createIntSpinner("", config.getHighMetabolicFoodIntake(), 0, CellCodec.MAX_FOOD, config::setHighMetabolicFoodIntake)).row();
 
         table.add(new VisLabel("Расход энергии:")).left();
-        table.add(createIntSpinner("", CellCodec.getLowMetabolicEnergyCost(), 0, CellCodec.MAX_ENERGY, CellCodec::setLowMetabolicEnergyCost));
-        table.add(createIntSpinner("", CellCodec.getHighMetabolicEnergyCost(), 0, CellCodec.MAX_ENERGY, CellCodec::setHighMetabolicEnergyCost)).row();
+        table.add(createIntSpinner("", config.getLowMetabolicEnergyCost(), 0, CellCodec.MAX_ENERGY, config::setLowMetabolicEnergyCost));
+        table.add(createIntSpinner("", config.getHighMetabolicEnergyCost(), 0, CellCodec.MAX_ENERGY, config::setHighMetabolicEnergyCost)).row();
 
         table.add(new VisLabel("Цена рождения:")).left();
-        table.add(createIntSpinner("", CellCodec.getLowMetabolicBirthFoodCost(), 0, CellCodec.MAX_FOOD, CellCodec::setLowMetabolicBirthFoodCost));
-        table.add(createIntSpinner("", CellCodec.getHighMetabolicBirthFoodCost(), 0, CellCodec.MAX_FOOD, CellCodec::setHighMetabolicBirthFoodCost)).row();
+        table.add(createIntSpinner("", config.getLowMetabolicBirthFoodCost(), 0, CellCodec.MAX_FOOD, config::setLowMetabolicBirthFoodCost));
+        table.add(createIntSpinner("", config.getHighMetabolicBirthFoodCost(), 0, CellCodec.MAX_FOOD, config::setHighMetabolicBirthFoodCost)).row();
 
         return table;
     }

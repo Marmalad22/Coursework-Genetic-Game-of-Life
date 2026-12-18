@@ -30,7 +30,6 @@ public class ControlPanel extends VisTable {
     }
 
     private static final float PANEL_WIDTH = 210f;
-    private final int initialWidth, initialHeight;
 
     private final Listener listener;
     private boolean paused = true;
@@ -38,16 +37,12 @@ public class ControlPanel extends VisTable {
 
     private VisTextButton playPauseButton;
     private VisTextButton stepButton;
-    private IntSpinnerModel speedModel;
-    private Spinner speedSpinner;
     private VisSelectBox<SimulationMode> modeSelectBox;
     private IntSpinnerModel widthModel;
     private IntSpinnerModel heightModel;
 
     public ControlPanel(Listener listener, int initialTps, int initialWidth, int initialHeight) {
         this.listener = listener;
-        this.initialWidth = initialWidth;
-        this.initialHeight = initialHeight;
 
         setBackground("window-bg");
         setTouchable(Touchable.enabled);
@@ -59,7 +54,7 @@ public class ControlPanel extends VisTable {
         buildModeSection();
         addSeparator().pad(4, 0, 8, 0);
 
-        buildFieldSection();
+        buildFieldSection(initialWidth, initialHeight);
         addSeparator().pad(4, 0, 8, 0);
 
         buildFileSection();
@@ -89,8 +84,8 @@ public class ControlPanel extends VisTable {
             }
         });
 
-        speedModel = new IntSpinnerModel(initialTps, 1, 1000, 2);
-        speedSpinner = new Spinner("Шагов/с:", speedModel);
+        IntSpinnerModel speedModel = new IntSpinnerModel(initialTps, 1, 1000, 2);
+        Spinner speedSpinner = new Spinner("Шагов/с:", speedModel);
         add(speedSpinner).pad(4).row();
 
         speedSpinner.addListener(new ChangeListener() {
@@ -129,7 +124,7 @@ public class ControlPanel extends VisTable {
         });
     }
 
-    private void buildFieldSection() {
+    private void buildFieldSection(int initialWidth, int initialHeight) {
         add(new VisLabel("Поле")).pad(4).row();
 
         VisSelectBox<FillingMode> fillingModeBox = new VisSelectBox<>();

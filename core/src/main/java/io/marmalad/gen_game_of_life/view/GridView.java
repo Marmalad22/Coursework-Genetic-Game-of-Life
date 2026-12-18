@@ -6,84 +6,90 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import io.marmalad.gen_game_of_life.model.CellCodec;
 import io.marmalad.gen_game_of_life.model.GridModel;
+import io.marmalad.gen_game_of_life.model.SimulationConfig;
 
 public class GridView {
     private static final float GRID_HIDE_SCALE = 0.35f;
     private static final Color tempColor = new Color();
+
     private final ShapeRenderer shapeRenderer;
-    private final int CELL_SIZE;
+    private final int cellSize;
 
     public GridView(ShapeRenderer shapeRenderer, int cellSize) {
         this.shapeRenderer = shapeRenderer;
-        this.CELL_SIZE = cellSize;
+        this.cellSize = cellSize;
     }
 
     public int getCellSize() {
-        return CELL_SIZE;
+        return cellSize;
     }
 
     public void render(GridModel gridModel, OrthographicCamera camera) {
         shapeRenderer.setProjectionMatrix(camera.combined);
 
-        VisibleBounds bounds = calculateVisibleBounds(gridModel, camera, CELL_SIZE);
+        VisibleBounds bounds = calculateVisibleBounds(gridModel, camera);
         renderCells(gridModel, bounds);
+
         if (1f / camera.zoom >= GRID_HIDE_SCALE) {
-            renderGrid(gridModel, bounds);
+            renderGrid(bounds);
+        } else {
+            renderBorder(gridModel);
         }
     }
 
-    private void renderGrid(GridModel gridModel, VisibleBounds bounds) {
+    private void renderCells(GridModel gridModel, VisibleBounds bounds) {
+        SimulationConfig config = gridModel.getConfig();
+        int maxEnergy = config.getMaxEnergy();
+        int maxFood = config.getMaxFood();
+
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        for (int y = bounds.startY(); y < bounds.endY(); y++) {
+            for (int x = bounds.startX(); x < bounds.endX(); x++) {
+                long cell = gridModel.getCurrentGridElementAt(x, y);
+                if (CellCodec.isAlive(cell)) {
+                    setAliveCellColor(cell, maxEnergy);
+                    shapeRenderer.rect(x * cellSize, y * cellSize, cellSize, cellSize);
+                } else {
+                    int food = CellCodec.getFood(cell);
+                    if (food > 0) {
+                        setFoodColor(food, maxFood);
+                        shapeRenderer.rect(x * cellSize, y * cellSize, cellSize, cellSize);
+                    }
+                }
+            }
+        }
+        shapeRenderer.end();
+    }
+
+    private void renderGrid(VisibleBounds bounds) {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
         shapeRenderer.setColor(Color.FOREST);
-        for (int y = bounds.startY(); y < bounds.endY() + 1; y++) {
+
+        for (int y = bounds.startY(); y <= bounds.endY(); y++) {
             shapeRenderer.line(
-                bounds.startX() * CELL_SIZE,
-                y * CELL_SIZE,
-                bounds.endX() * CELL_SIZE,
-                y * CELL_SIZE
+                bounds.startX() * cellSize,
+                y * cellSize,
+                bounds.endX() * cellSize,
+                y * cellSize
             );
         }
 
-        for (int x = bounds.startX(); x < bounds.endX() + 1; x++) {
+        for (int x = bounds.startX(); x <= bounds.endX(); x++) {
             shapeRenderer.line(
-                x * CELL_SIZE,
-                bounds.startY * CELL_SIZE,
-                x * CELL_SIZE,
-                bounds.endY * CELL_SIZE
+                x * cellSize,
+                bounds.startY() * cellSize,
+                x * cellSize,
+                bounds.endY() * cellSize
             );
         }
 
         shapeRenderer.end();
     }
 
-    private void renderCells(GridModel gridModel, VisibleBounds bounds) {
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        shapeRenderer.setColor(Color.BLUE);
-        for (int y = bounds.startY(); y < bounds.endY(); y++) {
-            for (int x = bounds.startX(); x < bounds.endX(); x++) {
-                long cell = gridModel.getCurrentGridElementAt(x, y);
-                if (CellCodec.isAlive(cell)) {
-                    setAliveCellColor(cell, gridModel.getMaxEnergy());
-                    shapeRenderer.rect(
-                        x * CELL_SIZE,
-                        y * CELL_SIZE,
-                        CELL_SIZE,
-                        CELL_SIZE
-                    );
-                } else {
-                    int food = CellCodec.getFood(cell);
-                    if (food > 0) {
-                        setFoodColor(food, gridModel.getMaxFood());
-                        shapeRenderer.rect(
-                            x * CELL_SIZE,
-                            y * CELL_SIZE,
-                            CELL_SIZE,
-                            CELL_SIZE
-                        );
-                    }
-                }
-            }
-        }
+    private void renderBorder(GridModel gridModel) {
+        shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
+        shapeRenderer.setColor(Color.FOREST);
+        shapeRenderer.rect(0, 0, gridModel.getWidth() * cellSize, gridModel.getHeight() * cellSize);
         shapeRenderer.end();
     }
 
@@ -92,7 +98,8 @@ public class GridView {
         float hue = (float) ((genome * 137.508) % 360.0);
 
         int energy = CellCodec.getEnergy(cell);
-        float saturation, value;
+        float saturation;
+        float value;
 
         if (energy == 0) {
             saturation = 0.85f;
@@ -104,7 +111,7 @@ public class GridView {
         }
 
         tempColor.fromHsv(hue, saturation, value);
-        tempColor.a = 1;
+        tempColor.a = 1f;
         shapeRenderer.setColor(tempColor);
     }
 
@@ -114,17 +121,17 @@ public class GridView {
         shapeRenderer.setColor(tempColor);
     }
 
-    private record VisibleBounds(int startX, int startY, int endX, int endY) {}
+    private VisibleBounds calculateVisibleBounds(GridModel gridModel, OrthographicCamera camera) {
+        float halfWidth = (camera.viewportWidth * camera.zoom) / 2f;
+        float halfHeight = (camera.viewportHeight * camera.zoom) / 2f;
 
-    private VisibleBounds calculateVisibleBounds(GridModel gridModel, OrthographicCamera camera, int cellSize) {
-        float halfWidth = (camera.viewportWidth * camera.zoom) / 2;
-        float halfHeight = (camera.viewportHeight * camera.zoom) / 2;
-
-        int startX = Math.clamp((int) Math.floor((camera.position.x - halfWidth) / cellSize), 0, gridModel.getWidth());
-        int startY = Math.clamp((int) Math.floor((camera.position.y - halfHeight) / cellSize), 0, gridModel.getHeight());
-        int endX = Math.clamp((int) Math.ceil((camera.position.x + halfWidth) / cellSize), 0, gridModel.getWidth());
-        int endY = Math.clamp((int) Math.ceil((camera.position.y + halfHeight) / cellSize), 0, gridModel.getHeight());
+        int startX = MathUtils.clamp((int) Math.floor((camera.position.x - halfWidth) / cellSize), 0, gridModel.getWidth());
+        int startY = MathUtils.clamp((int) Math.floor((camera.position.y - halfHeight) / cellSize), 0, gridModel.getHeight());
+        int endX = MathUtils.clamp((int) Math.ceil((camera.position.x + halfWidth) / cellSize), 0, gridModel.getWidth());
+        int endY = MathUtils.clamp((int) Math.ceil((camera.position.y + halfHeight) / cellSize), 0, gridModel.getHeight());
 
         return new VisibleBounds(startX, startY, endX, endY);
     }
+
+    private record VisibleBounds(int startX, int startY, int endX, int endY) {}
 }

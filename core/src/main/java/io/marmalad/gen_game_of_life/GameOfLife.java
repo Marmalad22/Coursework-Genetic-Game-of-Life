@@ -7,7 +7,6 @@ import com.kotcrab.vis.ui.VisUI;
 import com.kotcrab.vis.ui.VisUI.SkinScale;
 import io.marmalad.gen_game_of_life.screens.SimulationScreen;
 
-/***/
 public class GameOfLife extends Game {
     public ShapeRenderer shapeRenderer;
     public SpriteBatch spriteBatch;
@@ -22,7 +21,7 @@ public class GameOfLife extends Game {
     }
 
     @Override
-    public void dispose () {
+    public void dispose() {
         super.dispose();
         VisUI.dispose();
         shapeRenderer.dispose();

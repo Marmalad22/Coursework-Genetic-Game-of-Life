@@ -12,22 +12,22 @@ import io.marmalad.gen_game_of_life.model.GridModel;
 import io.marmalad.gen_game_of_life.view.GridView;
 
 public class BrushController extends InputAdapter {
-    private final OrthographicCamera camera;
-    private final GridModel gridModel;
-    private final GridView gridView;
-
-    private final Brush DEFAULT_BRUSH = new MovingBrush();
-    private final Vector3 tempCoordinates = new Vector3();
-    private Brush activeBrush = DEFAULT_BRUSH;
-    private Brush draggingBrush = null;
-    private int activeButton = -1;
-
     private static final float MIN_ZOOM = 0.2f;
     private static final float MAX_ZOOM = 8f;
     private static final float ZOOM_STEP = 1.12f;
 
+    private final OrthographicCamera camera;
+    private final GridModel gridModel;
+    private final GridView gridView;
+
+    private final Brush defaultBrush = new MovingBrush();
+    private final Vector3 tempCoordinates = new Vector3();
     private final Vector3 worldBefore = new Vector3();
     private final Vector3 worldAfter = new Vector3();
+
+    private Brush activeBrush = defaultBrush;
+    private Brush draggingBrush = null;
+    private int activeButton = -1;
 
     public BrushController(OrthographicCamera camera, GridModel gridModel, GridView gridView) {
         this.camera = camera;
@@ -37,6 +37,10 @@ public class BrushController extends InputAdapter {
 
     public void setBrush(Brush brush) {
         activeBrush = brush;
+    }
+
+    public void update(float delta) {
+        clampCamera();
     }
 
     @Override
@@ -66,10 +70,6 @@ public class BrushController extends InputAdapter {
         return true;
     }
 
-    public void update(float delta) {
-        clampCamera();
-    }
-
     @Override
     public boolean touchDown(int screenX, int screenY, int pointer, int button) {
         if (draggingBrush != null) {
@@ -78,7 +78,7 @@ public class BrushController extends InputAdapter {
 
         switch (button) {
             case Input.Buttons.LEFT -> draggingBrush = activeBrush;
-            case Input.Buttons.RIGHT -> draggingBrush = DEFAULT_BRUSH;
+            case Input.Buttons.RIGHT -> draggingBrush = defaultBrush;
             default -> {
                 return false;
             }
@@ -89,7 +89,7 @@ public class BrushController extends InputAdapter {
         draggingBrush.onDown(
             gridModel, camera,
             screenX, screenY,
-            gridCoordinates.gridX, gridCoordinates.gridY
+            gridCoordinates.gridX(), gridCoordinates.gridY()
         );
         return true;
     }
@@ -104,7 +104,7 @@ public class BrushController extends InputAdapter {
         draggingBrush.onDrag(
             gridModel, camera,
             screenX, screenY,
-            gridCoordinates.gridX, gridCoordinates.gridY
+            gridCoordinates.gridX(), gridCoordinates.gridY()
         );
         return true;
     }
@@ -119,7 +119,7 @@ public class BrushController extends InputAdapter {
         draggingBrush.onUp(
             gridModel, camera,
             screenX, screenY,
-            gridCoordinates.gridX, gridCoordinates.gridY
+            gridCoordinates.gridX(), gridCoordinates.gridY()
         );
         draggingBrush = null;
         activeButton = -1;
@@ -133,7 +133,6 @@ public class BrushController extends InputAdapter {
         camera.position.y = MathUtils.clamp(camera.position.y, 0, fieldHeight);
     }
 
-    public record GridCoordinates(int gridX, int gridY) {}
     private GridCoordinates translateToGridCoordinates(int screenX, int screenY) {
         tempCoordinates.set(screenX, screenY, 0);
         camera.unproject(tempCoordinates);
@@ -142,4 +141,6 @@ public class BrushController extends InputAdapter {
             MathUtils.floor(tempCoordinates.y / gridView.getCellSize())
         );
     }
+
+    private record GridCoordinates(int gridX, int gridY) {}
 }

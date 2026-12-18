@@ -7,15 +7,16 @@ import io.marmalad.gen_game_of_life.model.GridModel;
 public class UpdateWithSpecificRules implements UpdateRule {
     @Override
     public void update(GridModel gridModel) {
+        int basicFood = gridModel.getConfig().getBasicFood();
         for (int y = 0; y < gridModel.getHeight(); y++) {
             for (int x = 0; x < gridModel.getWidth(); x++) {
-                int aliveCount = gridModel.getAliveNeighboursCountAt(x, y);
+                int aliveCount = gridModel.collectAliveNeighbours(x, y);
                 long cell = gridModel.getCurrentGridElementAt(x, y);
                 long updatedCell = CellCodec.setFood(
                     CellCodec.isAlive(cell)
                         ? updateAliveCell(cell, aliveCount)
                         : updateDeadCell(gridModel, aliveCount),
-                    gridModel.getBasicFood());
+                    basicFood);
                 gridModel.setNextGridElementAt(updatedCell, x, y);
             }
         }
@@ -32,13 +33,9 @@ public class UpdateWithSpecificRules implements UpdateRule {
             return 0L;
         }
 
-        long parent = gridModel.cellNeighbours[MathUtils.random(0, aliveCount - 1)];
-
+        long parent = gridModel.getNeighbour(MathUtils.random(0, aliveCount - 1));
         if (CellCodec.canBeBorn(parent, aliveCount)) {
-            return CellCodec.setAlive(
-                CellCodec.getGenome(parent),
-                true
-            );
+            return CellCodec.setAlive(CellCodec.getGenome(parent), true);
         }
 
         return 0L;

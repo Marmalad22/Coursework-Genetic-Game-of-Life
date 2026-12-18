@@ -8,31 +8,24 @@ public class GridModel {
     public static final int MIN_SIZE = 10;
     public static final int MAX_SIZE = 1000;
 
-    private int basicFood = 12;
-    private int maxFood = 50;
-    private float foodRegen = 1f;
-
-    private int basicEnergy = 10;
-    private int maxEnergy = 34;
-    private float mutationChance;
+    private final SimulationConfig config = new SimulationConfig();
+    private final long[] cellNeighbours = new long[8];
 
     private int width;
     private int height;
     private long[] currentGrid;
     private long[] nextGrid;
-    public final long[] cellNeighbours = new long[8];
 
     private long globalRule = CellCodec.DEFAULT_GENOME;
     private long specificRule = globalRule;
     private long geneticRule = globalRule;
     private UpdateRule updateRule;
 
-    public GridModel(int width, int height, float mutationChance) {
+    public GridModel(int width, int height) {
         this.width = width;
         this.height = height;
         this.currentGrid = new long[width * height];
         this.nextGrid = new long[width * height];
-        this.mutationChance = mutationChance;
         this.updateRule = new UpdateWithGeneralRule();
     }
 
@@ -48,6 +41,7 @@ public class GridModel {
     }
 
     public void fillWithEmptyCells() {
+        int basicFood = config.getBasicFood();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 setCurrentGridElementAt(
@@ -59,6 +53,8 @@ public class GridModel {
 
     public void fillWithRandomAliveness(float chance) {
         long rule = updateRule.getRule(this);
+        int basicEnergy = config.getBasicEnergy();
+        int basicFood = config.getBasicFood();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 setCurrentGridElementAt(
@@ -73,6 +69,8 @@ public class GridModel {
     }
 
     public void fillWithRandomGenome(float chance) {
+        int basicEnergy = config.getBasicEnergy();
+        int basicFood = config.getBasicFood();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 setCurrentGridElementAt(
@@ -150,41 +148,51 @@ public class GridModel {
         currentGrid[y * width + x] = cell;
     }
 
-    public long getNextGridElementAt(int x, int y) {
-        return nextGrid[y * width + x];
-    }
-
     public void setNextGridElementAt(long cell, int x, int y) {
         nextGrid[y * width + x] = cell;
     }
 
-    public void copyToNextGridElementAt(long cell, int x, int y) {
-        setNextGridElementAt(cell, x, y);
-    }
-
-    public boolean isCellAliveAt(int x, int y) {
-        return CellCodec.isAlive(getCurrentGridElementAt(x, y));
-    }
-
-    public int getAliveNeighboursCountAt(int x, int y) {
+    public int countAliveNeighbours(int x, int y) {
         int count = 0;
-        for (int dy = y - 1; dy < y + 2; dy++) {
+        for (int dy = y - 1; dy <= y + 1; dy++) {
             int ny = (dy + height) % height;
+            for (int dx = x - 1; dx <= x + 1; dx++) {
+                if (dx == x && dy == y) {
+                    continue;
+                }
+                int nx = (dx + width) % width;
+                if (CellCodec.isAlive(getCurrentGridElementAt(nx, ny))) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
 
-            for (int dx = x - 1; dx < x + 2; dx++) {
+    public int collectAliveNeighbours(int x, int y) {
+        int count = 0;
+        for (int dy = y - 1; dy <= y + 1; dy++) {
+            int ny = (dy + height) % height;
+            for (int dx = x - 1; dx <= x + 1; dx++) {
                 if (dx == x && dy == y) {
                     continue;
                 }
                 int nx = (dx + width) % width;
                 long neighbour = getCurrentGridElementAt(nx, ny);
-
                 if (CellCodec.isAlive(neighbour)) {
                     cellNeighbours[count++] = neighbour;
                 }
             }
         }
-
         return count;
+    }
+
+    public long getNeighbour(int index) {
+        return cellNeighbours[index];
+    }
+
+    public SimulationConfig getConfig() {
+        return config;
     }
 
     public int getWidth() {
@@ -193,54 +201,6 @@ public class GridModel {
 
     public int getHeight() {
         return height;
-    }
-
-    public int getBasicFood() {
-        return basicFood;
-    }
-
-    public void setBasicFood(int basicFood) {
-        this.basicFood = MathUtils.clamp(basicFood, 0, CellCodec.MAX_FOOD);
-    }
-
-    public float getFoodRegen() {
-        return foodRegen;
-    }
-
-    public void setFoodRegen(float foodRegen) {
-        this.foodRegen = MathUtils.clamp(foodRegen, 0f, CellCodec.MAX_FOOD);
-    }
-
-    public int getMaxFood() {
-        return maxFood;
-    }
-
-    public void setMaxFood(int maxFood) {
-        this.maxFood = MathUtils.clamp(maxFood, 0, CellCodec.MAX_FOOD);
-    }
-
-    public int getBasicEnergy() {
-        return basicEnergy;
-    }
-
-    public void setBasicEnergy(int basicEnergy) {
-        this.basicEnergy = MathUtils.clamp(basicEnergy, 0, CellCodec.MAX_ENERGY);
-    }
-
-    public int getMaxEnergy() {
-        return maxEnergy;
-    }
-
-    public void setMaxEnergy(int maxEnergy) {
-        this.maxEnergy = MathUtils.clamp(maxEnergy, 1, CellCodec.MAX_ENERGY);
-    }
-
-    public float getMutationChance() {
-        return mutationChance;
-    }
-
-    public void setMutationChance(float mutationChance) {
-        this.mutationChance = MathUtils.clamp(mutationChance, 0f, 1f);
     }
 
     public long getGlobalRule() {

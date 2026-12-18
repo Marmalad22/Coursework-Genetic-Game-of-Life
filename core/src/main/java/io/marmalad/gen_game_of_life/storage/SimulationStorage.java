@@ -1,8 +1,8 @@
 package io.marmalad.gen_game_of_life.storage;
 
 import com.badlogic.gdx.files.FileHandle;
-import io.marmalad.gen_game_of_life.model.CellCodec;
 import io.marmalad.gen_game_of_life.model.GridModel;
+import io.marmalad.gen_game_of_life.model.SimulationConfig;
 import io.marmalad.gen_game_of_life.model.SimulationMode;
 
 import java.io.BufferedInputStream;
@@ -16,11 +16,11 @@ import java.util.zip.GZIPOutputStream;
 public final class SimulationStorage {
     private static final int MAGIC = 0x474F4C31;
     private static final int VERSION = 1;
-    private static final int MAX_DIMENSION = 1000;
 
     private SimulationStorage() {}
 
     public static void save(FileHandle file, GridModel gridModel, SimulationMode mode) throws IOException {
+        SimulationConfig config = gridModel.getConfig();
         try (DataOutputStream out = new DataOutputStream(
             new BufferedOutputStream(new GZIPOutputStream(file.write(false)))
         )) {
@@ -37,19 +37,19 @@ public final class SimulationStorage {
             out.writeLong(gridModel.getSpecificRule());
             out.writeLong(gridModel.getGeneticRule());
 
-            out.writeInt(gridModel.getBasicFood());
-            out.writeInt(gridModel.getMaxFood());
-            out.writeFloat(gridModel.getFoodRegen());
-            out.writeInt(gridModel.getBasicEnergy());
-            out.writeInt(gridModel.getMaxEnergy());
-            out.writeFloat(gridModel.getMutationChance());
+            out.writeInt(config.getBasicFood());
+            out.writeInt(config.getMaxFood());
+            out.writeFloat(config.getFoodRegen());
+            out.writeInt(config.getBasicEnergy());
+            out.writeInt(config.getMaxEnergy());
+            out.writeFloat(config.getMutationChance());
 
-            out.writeInt(CellCodec.getLowMetabolicFoodIntake());
-            out.writeInt(CellCodec.getHighMetabolicFoodIntake());
-            out.writeInt(CellCodec.getLowMetabolicEnergyCost());
-            out.writeInt(CellCodec.getHighMetabolicEnergyCost());
-            out.writeInt(CellCodec.getLowMetabolicBirthFoodCost());
-            out.writeInt(CellCodec.getHighMetabolicBirthFoodCost());
+            out.writeInt(config.getLowMetabolicFoodIntake());
+            out.writeInt(config.getHighMetabolicFoodIntake());
+            out.writeInt(config.getLowMetabolicEnergyCost());
+            out.writeInt(config.getHighMetabolicEnergyCost());
+            out.writeInt(config.getLowMetabolicBirthFoodCost());
+            out.writeInt(config.getHighMetabolicBirthFoodCost());
 
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
@@ -115,19 +115,20 @@ public final class SimulationStorage {
             gridModel.setSpecificRule(specificRule);
             gridModel.setGeneticRule(geneticRule);
 
-            gridModel.setBasicFood(basicFood);
-            gridModel.setMaxFood(maxFood);
-            gridModel.setFoodRegen(foodRegen);
-            gridModel.setBasicEnergy(basicEnergy);
-            gridModel.setMaxEnergy(maxEnergy);
-            gridModel.setMutationChance(mutationChance);
+            SimulationConfig config = gridModel.getConfig();
+            config.setBasicFood(basicFood);
+            config.setMaxFood(maxFood);
+            config.setFoodRegen(foodRegen);
+            config.setBasicEnergy(basicEnergy);
+            config.setMaxEnergy(maxEnergy);
+            config.setMutationChance(mutationChance);
 
-            CellCodec.setLowMetabolicFoodIntake(lowIntake);
-            CellCodec.setHighMetabolicFoodIntake(highIntake);
-            CellCodec.setLowMetabolicEnergyCost(lowCost);
-            CellCodec.setHighMetabolicEnergyCost(highCost);
-            CellCodec.setLowMetabolicBirthFoodCost(lowBirthCost);
-            CellCodec.setHighMetabolicBirthFoodCost(highBirthCost);
+            config.setLowMetabolicFoodIntake(lowIntake);
+            config.setHighMetabolicFoodIntake(highIntake);
+            config.setLowMetabolicEnergyCost(lowCost);
+            config.setHighMetabolicEnergyCost(highCost);
+            config.setLowMetabolicBirthFoodCost(lowBirthCost);
+            config.setHighMetabolicBirthFoodCost(highBirthCost);
 
             return mode;
         }

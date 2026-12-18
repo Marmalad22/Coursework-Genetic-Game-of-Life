@@ -21,15 +21,6 @@ public final class CellCodec {
     public static final int MAX_FOOD = 0x3FF;
     public static final long FOOD_MASK = (long) MAX_FOOD << FOOD_SHIFT;
 
-    private static int lowMetabolicFoodIntake = 2;
-    private static int highMetabolicFoodIntake = 4;
-
-    private static int lowMetabolicEnergyCost = 1;
-    private static int highMetabolicEnergyCost = 2;
-
-    private static int lowMetabolicBirthFoodCost = 15;
-    private static int highMetabolicBirthFoodCost = 30;
-
     private CellCodec() {}
 
     public static long createEmptyCell(int food) {
@@ -82,18 +73,6 @@ public final class CellCodec {
         return fast ? (cell | METABOLISM_BIT) : (cell & ~METABOLISM_BIT);
     }
 
-    public static int getFoodIntake(long cell) {
-        return isFastMetabolism(cell) ? highMetabolicFoodIntake : lowMetabolicFoodIntake;
-    }
-
-    public static int getEnergyCost(long cell) {
-        return isFastMetabolism(cell) ? highMetabolicEnergyCost : lowMetabolicEnergyCost;
-    }
-
-    public static int getBirthFoodCost(long cell) {
-        return isFastMetabolism(cell) ? highMetabolicBirthFoodCost : lowMetabolicBirthFoodCost;
-    }
-
     public static long getGenome(long cell) {
         return cell & GENOME_MASK;
     }
@@ -125,10 +104,6 @@ public final class CellCodec {
         return (cell & ~ENERGY_MASK) | (clampedEnergy << ENERGY_SHIFT);
     }
 
-    public static long addEnergy(long cell, int delta) {
-        return setEnergy(cell, getEnergy(cell) + delta);
-    }
-
     public static int getFood(long cell) {
         return (int) ((cell >>> FOOD_SHIFT) & MAX_FOOD);
     }
@@ -136,53 +111,5 @@ public final class CellCodec {
     public static long setFood(long cell, int food) {
         long clampedFood = MathUtils.clamp(food, 0, MAX_FOOD);
         return (cell & ~FOOD_MASK) | (clampedFood << FOOD_SHIFT);
-    }
-
-    public static int getLowMetabolicFoodIntake() {
-        return lowMetabolicFoodIntake;
-    }
-
-    public static void setLowMetabolicFoodIntake(int value) {
-        lowMetabolicFoodIntake = MathUtils.clamp(value, 0, MAX_FOOD);
-    }
-
-    public static int getHighMetabolicFoodIntake() {
-        return highMetabolicFoodIntake;
-    }
-
-    public static void setHighMetabolicFoodIntake(int value) {
-        highMetabolicFoodIntake = MathUtils.clamp(value, 0, MAX_FOOD);
-    }
-
-    public static int getLowMetabolicEnergyCost() {
-        return lowMetabolicEnergyCost;
-    }
-
-    public static void setLowMetabolicEnergyCost(int value) {
-        lowMetabolicEnergyCost = MathUtils.clamp(value, 0, MAX_ENERGY);
-    }
-
-    public static int getHighMetabolicEnergyCost() {
-        return highMetabolicEnergyCost;
-    }
-
-    public static void setHighMetabolicEnergyCost(int value) {
-        highMetabolicEnergyCost = MathUtils.clamp(value, 0, MAX_ENERGY);
-    }
-
-    public static int getLowMetabolicBirthFoodCost() {
-        return lowMetabolicBirthFoodCost;
-    }
-
-    public static void setLowMetabolicBirthFoodCost(int value) {
-        lowMetabolicBirthFoodCost = MathUtils.clamp(value, 0, MAX_FOOD);
-    }
-
-    public static int getHighMetabolicBirthFoodCost() {
-        return highMetabolicBirthFoodCost;
-    }
-
-    public static void setHighMetabolicBirthFoodCost(int value) {
-        highMetabolicBirthFoodCost = MathUtils.clamp(value, 0, MAX_FOOD);
     }
 }

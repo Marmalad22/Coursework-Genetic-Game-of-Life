@@ -6,25 +6,24 @@ import io.marmalad.gen_game_of_life.model.GridModel;
 public class UpdateWithGeneralRule implements UpdateRule {
     @Override
     public void update(GridModel gridModel) {
-        long aliveTemplate = CellCodec.setFood(
-            CellCodec.setAlive(gridModel.getGlobalRule(), true),
-            gridModel.getBasicFood()
-        );
-        long deadTemplate = CellCodec.setFood(0, gridModel.getBasicFood());
+        long rule = gridModel.getGlobalRule();
+        int basicFood = gridModel.getConfig().getBasicFood();
+        long aliveTemplate = CellCodec.setFood(CellCodec.setAlive(rule, true), basicFood);
+        long deadTemplate = CellCodec.setFood(0L, basicFood);
 
         for (int y = 0; y < gridModel.getHeight(); y++) {
             for (int x = 0; x < gridModel.getWidth(); x++) {
-                int aliveNeighboursCount = gridModel.getAliveNeighboursCountAt(x, y);
+                int aliveNeighboursCount = gridModel.countAliveNeighbours(x, y);
                 long cell = gridModel.getCurrentGridElementAt(x, y);
                 if (CellCodec.isAlive(cell)) {
                     gridModel.setNextGridElementAt(
-                        CellCodec.canSurvive(gridModel.getGlobalRule(), aliveNeighboursCount)
+                        CellCodec.canSurvive(rule, aliveNeighboursCount)
                             ? aliveTemplate
                             : deadTemplate,
                         x, y);
                 } else {
                     gridModel.setNextGridElementAt(
-                        CellCodec.canBeBorn(gridModel.getGlobalRule(), aliveNeighboursCount)
+                        CellCodec.canBeBorn(rule, aliveNeighboursCount)
                             ? aliveTemplate
                             : deadTemplate,
                         x, y);
