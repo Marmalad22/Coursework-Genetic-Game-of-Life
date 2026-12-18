@@ -90,4 +90,22 @@ public class UpdateWithGenetics implements UpdateRule {
             Math.max(0, food - foodTaken)
         );
     }
+
+    @Override
+    public long getRule(GridModel gridModel) {
+        return gridModel.getGeneticRule();
+    }
+
+    @Override
+    public void onActivate(GridModel gridModel) {
+        int startEnergy = MathUtils.clamp(gridModel.getBasicEnergy(), 1, gridModel.getMaxEnergy());
+        for (int y = 0; y < gridModel.getHeight(); y++) {
+            for (int x = 0; x < gridModel.getWidth(); x++) {
+                long cell = gridModel.getCurrentGridElementAt(x, y);
+                if (CellCodec.isAlive(cell) && CellCodec.getEnergy(cell) == 0) {
+                    gridModel.setCurrentGridElementAt(CellCodec.setEnergy(cell, startEnergy), x, y);
+                }
+            }
+        }
+    }
 }

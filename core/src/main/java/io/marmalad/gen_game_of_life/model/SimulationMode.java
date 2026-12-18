@@ -1,4 +1,4 @@
-package io.marmalad.gen_game_of_life.ui;
+package io.marmalad.gen_game_of_life.model;
 
 public enum SimulationMode {
     GENERAL("Общий"),

@@ -11,21 +11,21 @@ public class GridView {
     private static final float GRID_HIDE_SCALE = 0.35f;
     private static final Color tempColor = new Color();
     private final ShapeRenderer shapeRenderer;
-    private int cellSize;
+    private final int CELL_SIZE;
 
     public GridView(ShapeRenderer shapeRenderer, int cellSize) {
         this.shapeRenderer = shapeRenderer;
-        this.cellSize = cellSize;
+        this.CELL_SIZE = cellSize;
     }
 
     public int getCellSize() {
-        return cellSize;
+        return CELL_SIZE;
     }
 
     public void render(GridModel gridModel, OrthographicCamera camera) {
         shapeRenderer.setProjectionMatrix(camera.combined);
 
-        VisibleBounds bounds = calculateVisibleBounds(gridModel, camera, cellSize);
+        VisibleBounds bounds = calculateVisibleBounds(gridModel, camera, CELL_SIZE);
         renderCells(gridModel, bounds);
         if (1f / camera.zoom >= GRID_HIDE_SCALE) {
             renderGrid(gridModel, bounds);
@@ -37,19 +37,19 @@ public class GridView {
         shapeRenderer.setColor(Color.FOREST);
         for (int y = bounds.startY(); y < bounds.endY() + 1; y++) {
             shapeRenderer.line(
-                bounds.startX() * cellSize,
-                y * cellSize,
-                bounds.endX() * cellSize,
-                y * cellSize
+                bounds.startX() * CELL_SIZE,
+                y * CELL_SIZE,
+                bounds.endX() * CELL_SIZE,
+                y * CELL_SIZE
             );
         }
 
         for (int x = bounds.startX(); x < bounds.endX() + 1; x++) {
             shapeRenderer.line(
-                x * cellSize,
-                bounds.startY * cellSize,
-                x * cellSize,
-                bounds.endY * cellSize
+                x * CELL_SIZE,
+                bounds.startY * CELL_SIZE,
+                x * CELL_SIZE,
+                bounds.endY * CELL_SIZE
             );
         }
 
@@ -65,20 +65,20 @@ public class GridView {
                 if (CellCodec.isAlive(cell)) {
                     setAliveCellColor(cell, gridModel.getMaxEnergy());
                     shapeRenderer.rect(
-                        x * cellSize,
-                        y * cellSize,
-                        cellSize,
-                        cellSize
+                        x * CELL_SIZE,
+                        y * CELL_SIZE,
+                        CELL_SIZE,
+                        CELL_SIZE
                     );
                 } else {
                     int food = CellCodec.getFood(cell);
                     if (food > 0) {
                         setFoodColor(food, gridModel.getMaxFood());
                         shapeRenderer.rect(
-                            x * cellSize,
-                            y * cellSize,
-                            cellSize,
-                            cellSize
+                            x * CELL_SIZE,
+                            y * CELL_SIZE,
+                            CELL_SIZE,
+                            CELL_SIZE
                         );
                     }
                 }

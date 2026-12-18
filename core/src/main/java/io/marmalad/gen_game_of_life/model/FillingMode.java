@@ -1,7 +1,7 @@
-package io.marmalad.gen_game_of_life.ui;
+package io.marmalad.gen_game_of_life.model;
 
 public enum FillingMode {
-    RANDOM_ALIVNESS("Случайные клетки со стандартным геномом"),
+    RANDOM_ALIVENESS("Случайные клетки со стандартным геномом"),
     RANDOM_GENOME("Случайные клетки со случайным геномом");
 
     private final String title;

@@ -142,47 +142,47 @@ public final class CellCodec {
         return lowMetabolicFoodIntake;
     }
 
-    public static void setLowMetabolicFoodIntake(int v) {
-        lowMetabolicFoodIntake = MathUtils.clamp(v, 0, MAX_FOOD);
+    public static void setLowMetabolicFoodIntake(int value) {
+        lowMetabolicFoodIntake = MathUtils.clamp(value, 0, MAX_FOOD);
     }
 
     public static int getHighMetabolicFoodIntake() {
         return highMetabolicFoodIntake;
     }
 
-    public static void setHighMetabolicFoodIntake(int v) {
-        highMetabolicFoodIntake = MathUtils.clamp(v, 0, MAX_FOOD);
+    public static void setHighMetabolicFoodIntake(int value) {
+        highMetabolicFoodIntake = MathUtils.clamp(value, 0, MAX_FOOD);
     }
 
     public static int getLowMetabolicEnergyCost() {
         return lowMetabolicEnergyCost;
     }
 
-    public static void setLowMetabolicEnergyCost(int v) {
-        lowMetabolicEnergyCost = MathUtils.clamp(v, 0, MAX_ENERGY);
+    public static void setLowMetabolicEnergyCost(int value) {
+        lowMetabolicEnergyCost = MathUtils.clamp(value, 0, MAX_ENERGY);
     }
 
     public static int getHighMetabolicEnergyCost() {
         return highMetabolicEnergyCost;
     }
 
-    public static void setHighMetabolicEnergyCost(int v) {
-        highMetabolicEnergyCost = MathUtils.clamp(v, 0, MAX_ENERGY);
+    public static void setHighMetabolicEnergyCost(int value) {
+        highMetabolicEnergyCost = MathUtils.clamp(value, 0, MAX_ENERGY);
     }
 
     public static int getLowMetabolicBirthFoodCost() {
         return lowMetabolicBirthFoodCost;
     }
 
-    public static void setLowMetabolicBirthFoodCost(int v) {
-        lowMetabolicBirthFoodCost = MathUtils.clamp(v, 0, MAX_ENERGY);
+    public static void setLowMetabolicBirthFoodCost(int value) {
+        lowMetabolicBirthFoodCost = MathUtils.clamp(value, 0, MAX_FOOD);
     }
 
     public static int getHighMetabolicBirthFoodCost() {
         return highMetabolicBirthFoodCost;
     }
 
-    public static void setHighMetabolicBirthFoodCost(int v) {
-        highMetabolicBirthFoodCost = MathUtils.clamp(v, 0, MAX_ENERGY);
+    public static void setHighMetabolicBirthFoodCost(int value) {
+        highMetabolicBirthFoodCost = MathUtils.clamp(value, 0, MAX_FOOD);
     }
 }

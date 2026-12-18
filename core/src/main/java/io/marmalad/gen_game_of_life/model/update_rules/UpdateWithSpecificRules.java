@@ -46,9 +46,16 @@ public class UpdateWithSpecificRules implements UpdateRule {
 
     @Override
     public long createCell(GridModel gridModel, int food) {
-        return CellCodec.setAlive(
+        return CellCodec.createCell(
             gridModel.getSpecificRule(),
-            true
+            true,
+            0,
+            food
         );
+    }
+
+    @Override
+    public long getRule(GridModel gridModel) {
+        return gridModel.getSpecificRule();
     }
 }

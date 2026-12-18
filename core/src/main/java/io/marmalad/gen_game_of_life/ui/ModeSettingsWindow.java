@@ -11,6 +11,7 @@ import com.kotcrab.vis.ui.widget.spinner.SimpleFloatSpinnerModel;
 import com.kotcrab.vis.ui.widget.spinner.Spinner;
 import io.marmalad.gen_game_of_life.model.CellCodec;
 import io.marmalad.gen_game_of_life.model.GridModel;
+import io.marmalad.gen_game_of_life.model.SimulationMode;
 
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -99,7 +100,8 @@ public class ModeSettingsWindow extends VisWindow {
 
         table.add(createIntSpinner("Баз. еда:", gridModel.getBasicFood(), 0, CellCodec.MAX_FOOD, gridModel::setBasicFood));
         table.add(createIntSpinner("Макс. еда:", gridModel.getMaxFood(), 0, CellCodec.MAX_FOOD, gridModel::setMaxFood)).row();
-        table.add(createIntSpinner("Баз. эн.:", gridModel.getBasicEnergy(), 0, CellCodec.MAX_ENERGY, gridModel::setBasicEnergy)).row();
+
+        table.add(createIntSpinner("Баз. эн.:", gridModel.getBasicEnergy(), 0, CellCodec.MAX_ENERGY, gridModel::setBasicEnergy));
         table.add(createIntSpinner("Макс. эн.:", gridModel.getMaxEnergy(), 1, CellCodec.MAX_ENERGY, gridModel::setMaxEnergy)).row();
 
         return table;
@@ -122,8 +124,8 @@ public class ModeSettingsWindow extends VisWindow {
         table.add(createIntSpinner("", CellCodec.getHighMetabolicEnergyCost(), 0, CellCodec.MAX_ENERGY, CellCodec::setHighMetabolicEnergyCost)).row();
 
         table.add(new VisLabel("Цена рождения:")).left();
-        table.add(createIntSpinner("", CellCodec.getLowMetabolicBirthFoodCost(), 0, CellCodec.MAX_ENERGY, CellCodec::setLowMetabolicBirthFoodCost));
-        table.add(createIntSpinner("", CellCodec.getHighMetabolicBirthFoodCost(), 0, CellCodec.MAX_ENERGY, CellCodec::setHighMetabolicBirthFoodCost)).row();
+        table.add(createIntSpinner("", CellCodec.getLowMetabolicBirthFoodCost(), 0, CellCodec.MAX_FOOD, CellCodec::setLowMetabolicBirthFoodCost));
+        table.add(createIntSpinner("", CellCodec.getHighMetabolicBirthFoodCost(), 0, CellCodec.MAX_FOOD, CellCodec::setHighMetabolicBirthFoodCost)).row();
 
         return table;
     }

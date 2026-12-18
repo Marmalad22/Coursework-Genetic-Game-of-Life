@@ -42,4 +42,9 @@ public class UpdateWithGeneralRule implements UpdateRule {
             food
         );
     }
+
+    @Override
+    public long getRule(GridModel gridModel) {
+        return gridModel.getGlobalRule();
+    }
 }

@@ -5,6 +5,9 @@ import io.marmalad.gen_game_of_life.model.update_rules.UpdateRule;
 import io.marmalad.gen_game_of_life.model.update_rules.UpdateWithGeneralRule;
 
 public class GridModel {
+    public static final int MIN_SIZE = 10;
+    public static final int MAX_SIZE = 1000;
+
     private int basicFood = 12;
     private int maxFood = 50;
     private float foodRegen = 1f;
@@ -55,11 +58,12 @@ public class GridModel {
     }
 
     public void fillWithRandomAliveness(float chance) {
+        long rule = updateRule.getRule(this);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 setCurrentGridElementAt(
                     CellCodec.createCell(
-                        globalRule,
+                        rule,
                         MathUtils.randomBoolean(chance),
                         basicEnergy,
                         basicFood),
@@ -103,8 +107,8 @@ public class GridModel {
     }
 
     public void resize(int newWidth, int newHeight) {
-        newWidth = MathUtils.clamp(newWidth, 10, 1000);
-        newHeight = MathUtils.clamp(newHeight, 10, 1000);
+        newWidth = MathUtils.clamp(newWidth, MIN_SIZE, MAX_SIZE);
+        newHeight = MathUtils.clamp(newHeight, MIN_SIZE, MAX_SIZE);
 
         if (newWidth == width && newHeight == height) {
             return;
@@ -125,6 +129,13 @@ public class GridModel {
         for (int y = 0; y < copyHeight; y++) {
             System.arraycopy(oldGrid, y * oldWidth, currentGrid, y * newWidth, copyWidth);
         }
+    }
+
+    public void replaceGrid(int width, int height, long[] cells) {
+        this.width = width;
+        this.height = height;
+        this.currentGrid = cells;
+        this.nextGrid = new long[width * height];
     }
 
     private boolean isInBounds(int x, int y) {
@@ -258,5 +269,6 @@ public class GridModel {
 
     public void setUpdateRule(UpdateRule updateRule) {
         this.updateRule = updateRule;
+        this.updateRule.onActivate(this);
     }
 }

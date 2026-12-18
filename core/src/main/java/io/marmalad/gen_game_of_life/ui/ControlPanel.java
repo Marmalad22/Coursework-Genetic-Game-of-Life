@@ -1,5 +1,6 @@
 package io.marmalad.gen_game_of_life.ui;
 
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
@@ -10,6 +11,9 @@ import com.kotcrab.vis.ui.widget.VisTextButton;
 import com.kotcrab.vis.ui.widget.spinner.IntSpinnerModel;
 import com.kotcrab.vis.ui.widget.spinner.SimpleFloatSpinnerModel;
 import com.kotcrab.vis.ui.widget.spinner.Spinner;
+import io.marmalad.gen_game_of_life.model.FillingMode;
+import io.marmalad.gen_game_of_life.model.GridModel;
+import io.marmalad.gen_game_of_life.model.SimulationMode;
 
 public class ControlPanel extends VisTable {
     public interface Listener {
@@ -21,6 +25,8 @@ public class ControlPanel extends VisTable {
         void onFill(FillingMode fillingMode, float chance);
         void onClear();
         void onResize(int width, int height);
+        void onSave();
+        void onLoad();
     }
 
     private static final float PANEL_WIDTH = 210f;
@@ -28,15 +34,18 @@ public class ControlPanel extends VisTable {
 
     private final Listener listener;
     private boolean paused = true;
+    private boolean suppressEvents = false;
 
     private VisTextButton playPauseButton;
     private VisTextButton stepButton;
     private IntSpinnerModel speedModel;
     private Spinner speedSpinner;
+    private VisSelectBox<SimulationMode> modeSelectBox;
+    private IntSpinnerModel widthModel;
+    private IntSpinnerModel heightModel;
 
     public ControlPanel(Listener listener, int initialTps, int initialWidth, int initialHeight) {
         this.listener = listener;
-
         this.initialWidth = initialWidth;
         this.initialHeight = initialHeight;
 
@@ -51,6 +60,9 @@ public class ControlPanel extends VisTable {
         addSeparator().pad(4, 0, 8, 0);
 
         buildFieldSection();
+        addSeparator().pad(4, 0, 8, 0);
+
+        buildFileSection();
     }
 
     private void buildTimeSection(int initialTps) {
@@ -92,7 +104,7 @@ public class ControlPanel extends VisTable {
     private void buildModeSection() {
         add(new VisLabel("Режим симуляции")).pad(4).row();
 
-        VisSelectBox<SimulationMode> modeSelectBox = new VisSelectBox<>();
+        modeSelectBox = new VisSelectBox<>();
         modeSelectBox.setItems(SimulationMode.values());
         add(modeSelectBox).pad(4).row();
 
@@ -102,6 +114,9 @@ public class ControlPanel extends VisTable {
         modeSelectBox.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
+                if (suppressEvents) {
+                    return;
+                }
                 listener.onModeChanged(modeSelectBox.getSelected());
             }
         });
@@ -147,8 +162,8 @@ public class ControlPanel extends VisTable {
             }
         });
 
-        IntSpinnerModel widthModel = new IntSpinnerModel(initialWidth, 10, 400, 10);
-        IntSpinnerModel heightModel = new IntSpinnerModel(initialHeight, 10, 400, 10);
+        widthModel = new IntSpinnerModel(initialWidth, GridModel.MIN_SIZE, GridModel.MAX_SIZE, 10);
+        heightModel = new IntSpinnerModel(initialHeight, GridModel.MIN_SIZE, GridModel.MAX_SIZE, 10);
 
         Spinner widthSpinner = new Spinner("W:", widthModel);
         Spinner heightSpinner = new Spinner("H:", heightModel);
@@ -166,6 +181,41 @@ public class ControlPanel extends VisTable {
             }
         });
         add(applySizeButton).growX().row();
+    }
+
+    private void buildFileSection() {
+        add(new VisLabel("Файл")).pad(4).row();
+
+        VisTable buttonsRow = new VisTable();
+        VisTextButton saveButton = new VisTextButton("Сохранить");
+        VisTextButton loadButton = new VisTextButton("Загрузить");
+
+        buttonsRow.add(saveButton).growX().pad(4);
+        buttonsRow.add(loadButton).growX().pad(4);
+        add(buttonsRow).pad(4).row();
+
+        saveButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                listener.onSave();
+            }
+        });
+
+        loadButton.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                listener.onLoad();
+            }
+        });
+    }
+
+    public void syncState(SimulationMode mode, int width, int height, boolean paused) {
+        suppressEvents = true;
+        modeSelectBox.setSelected(mode);
+        widthModel.setValue(MathUtils.clamp(width, widthModel.getMin(), widthModel.getMax()));
+        heightModel.setValue(MathUtils.clamp(height, heightModel.getMin(), heightModel.getMax()));
+        setPaused(paused);
+        suppressEvents = false;
     }
 
     private void setPaused(boolean paused) {
