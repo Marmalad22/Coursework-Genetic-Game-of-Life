@@ -4,5 +4,5 @@ import io.marmalad.gen_game_of_life.model.GridModel;
 
 public interface UpdateRule {
     void update(GridModel gridModel);
-    int createCell(GridModel gridModel, int food);
+    long createCell(GridModel gridModel, int food);
 }

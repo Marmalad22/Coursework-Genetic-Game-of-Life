@@ -8,6 +8,7 @@ import io.marmalad.gen_game_of_life.model.CellCodec;
 import io.marmalad.gen_game_of_life.model.GridModel;
 
 public class GridView {
+    private static final float GRID_HIDE_SCALE = 0.35f;
     private static final Color tempColor = new Color();
     private final ShapeRenderer shapeRenderer;
     private int cellSize;
@@ -26,19 +27,21 @@ public class GridView {
 
         VisibleBounds bounds = calculateVisibleBounds(gridModel, camera, cellSize);
         renderCells(gridModel, bounds);
-        renderGrid(gridModel, bounds);
+        if (1f / camera.zoom >= GRID_HIDE_SCALE) {
+            renderGrid(gridModel, bounds);
+        }
     }
 
     private void renderGrid(GridModel gridModel, VisibleBounds bounds) {
         shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
         shapeRenderer.setColor(Color.FOREST);
         for (int y = bounds.startY(); y < bounds.endY() + 1; y++) {
-                shapeRenderer.line(
-                    bounds.startX() * cellSize,
-                    y * cellSize,
-                    bounds.endX() * cellSize,
-                    y * cellSize
-                );
+            shapeRenderer.line(
+                bounds.startX() * cellSize,
+                y * cellSize,
+                bounds.endX() * cellSize,
+                y * cellSize
+            );
         }
 
         for (int x = bounds.startX(); x < bounds.endX() + 1; x++) {
@@ -58,7 +61,7 @@ public class GridView {
         shapeRenderer.setColor(Color.BLUE);
         for (int y = bounds.startY(); y < bounds.endY(); y++) {
             for (int x = bounds.startX(); x < bounds.endX(); x++) {
-                int cell = gridModel.getCurrentGridElementAt(x, y);
+                long cell = gridModel.getCurrentGridElementAt(x, y);
                 if (CellCodec.isAlive(cell)) {
                     setAliveCellColor(cell, gridModel.getMaxEnergy());
                     shapeRenderer.rect(
@@ -67,8 +70,7 @@ public class GridView {
                         cellSize,
                         cellSize
                     );
-                }
-                else {
+                } else {
                     int food = CellCodec.getFood(cell);
                     if (food > 0) {
                         setFoodColor(food, gridModel.getMaxFood());
@@ -85,9 +87,9 @@ public class GridView {
         shapeRenderer.end();
     }
 
-    private void setAliveCellColor(int cell, int maxEnergy) {
-        int genome = CellCodec.getGenome(cell);
-        float hue = (genome * 137.508f) % 360f;
+    private void setAliveCellColor(long cell, int maxEnergy) {
+        long genome = CellCodec.getGenome(cell);
+        float hue = (float) ((genome * 137.508) % 360.0);
 
         int energy = CellCodec.getEnergy(cell);
         float saturation, value;
@@ -95,8 +97,7 @@ public class GridView {
         if (energy == 0) {
             saturation = 0.85f;
             value = 0.9f;
-        }
-        else {
+        } else {
             float energyRatio = MathUtils.clamp((float) energy / maxEnergy, 0f, 1f);
             saturation = energyRatio;
             value = 0.45f + 0.55f * energyRatio;
@@ -107,13 +108,14 @@ public class GridView {
         shapeRenderer.setColor(tempColor);
     }
 
-    private void setFoodColor(int cell, int maxFood) {
-        float clamped = MathUtils.clamp((float) cell / maxFood, 0f, 1f);
+    private void setFoodColor(int food, int maxFood) {
+        float clamped = MathUtils.clamp((float) food / maxFood, 0f, 1f);
         tempColor.set(0.12f, 0.16f + 0.22f * clamped, 0.12f, 1f);
         shapeRenderer.setColor(tempColor);
     }
 
     private record VisibleBounds(int startX, int startY, int endX, int endY) {}
+
     private VisibleBounds calculateVisibleBounds(GridModel gridModel, OrthographicCamera camera, int cellSize) {
         float halfWidth = (camera.viewportWidth * camera.zoom) / 2;
         float halfHeight = (camera.viewportHeight * camera.zoom) / 2;

@@ -15,11 +15,11 @@ public class UpdateWithGenetics implements UpdateRule {
 
         for (int y = 0; y < gridModel.getHeight(); y++) {
             for (int x = 0; x < gridModel.getWidth(); x++) {
-                int cell = gridModel.getCurrentGridElementAt(x, y);
+                long cell = gridModel.getCurrentGridElementAt(x, y);
                 int food = CellCodec.getFood(cell);
                 int aliveCount = gridModel.getAliveNeighboursCountAt(x, y);
 
-                int updatedCell = CellCodec.isAlive(cell)
+                long updatedCell = CellCodec.isAlive(cell)
                     ? updateAliveCell(cell, aliveCount, food, maxEnergy)
                     : updateDeadCell(gridModel, aliveCount, food, baseRegen, extraChance, maxFood, maxEnergy);
 
@@ -28,7 +28,7 @@ public class UpdateWithGenetics implements UpdateRule {
         }
     }
 
-    private static int updateAliveCell(int cell, int aliveCount, int food, int maxEnergy) {
+    private static long updateAliveCell(long cell, int aliveCount, int food, int maxEnergy) {
         if (!CellCodec.canSurvive(cell, aliveCount)) {
             return CellCodec.createEmptyCell(food);
         }
@@ -40,19 +40,11 @@ public class UpdateWithGenetics implements UpdateRule {
             return CellCodec.createEmptyCell(food - eaten);
         }
 
-        int updatedCell = CellCodec.setEnergy(cell, Math.min(maxEnergy, newEnergy));
+        long updatedCell = CellCodec.setEnergy(cell, Math.min(maxEnergy, newEnergy));
         return CellCodec.setFood(updatedCell, food - eaten);
     }
 
-    private static int updateDeadCell(
-        GridModel gridModel,
-        int aliveCount,
-        int food,
-        int baseRegen,
-        float extraChance,
-        int maxFood,
-        int maxEnergy
-    ) {
+    private static long updateDeadCell(GridModel gridModel, int aliveCount, int food, int baseRegen, float extraChance, int maxFood, int maxEnergy) {
         if (aliveCount >= 2) {
             int indexA = MathUtils.random(0, aliveCount - 1);
             int indexB = MathUtils.random(0, aliveCount - 2);
@@ -60,7 +52,7 @@ public class UpdateWithGenetics implements UpdateRule {
                 indexB++;
             }
 
-            int childGenome = CellCodec.crossoverAndMutate(
+            long childGenome = CellCodec.crossoverAndMutate(
                 gridModel.cellNeighbours[indexA],
                 gridModel.cellNeighbours[indexB],
                 gridModel.getMutationChance()
@@ -89,7 +81,7 @@ public class UpdateWithGenetics implements UpdateRule {
     }
 
     @Override
-    public int createCell(GridModel gridModel, int food) {
+    public long createCell(GridModel gridModel, int food) {
         int foodTaken = CellCodec.getBirthFoodCost(gridModel.getGeneticRule());
         return CellCodec.createCell(
             gridModel.getGeneticRule(),
